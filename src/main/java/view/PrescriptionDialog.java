@@ -119,7 +119,7 @@ final class PrescriptionDialog extends JDialog {
     private JPanel createContent() {
         JPanel root = new JPanel(new BorderLayout(0, 10));
         root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(15, 18, 14, 18));
+        root.setBorder(new EmptyBorder(18, 22, 16, 22));
 
         JPanel header = new JPanel(new GridBagLayout());
         header.setOpaque(false);
@@ -133,6 +133,8 @@ final class PrescriptionDialog extends JDialog {
         directionsField.setLineWrap(true);
         directionsField.setWrapStyleWord(true);
         directionsField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        view.component.UIStyle.comboBox(visitCombo);
+        view.component.UIStyle.textArea(directionsField);
         directionsField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
                 new EmptyBorder(6, 8, 6, 8)));
@@ -140,10 +142,22 @@ final class PrescriptionDialog extends JDialog {
         directionsScroll.setPreferredSize(new Dimension(0, 52));
         addRow(header, 2, "Lời dặn", directionsScroll);
 
+        JPanel contextCard = new JPanel(new BorderLayout());
+        contextCard.setOpaque(false);
+        contextCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(8, 12, 8, 12)));
+        contextCard.add(header, BorderLayout.CENTER);
+
         JPanel medicationForm = createMedicationForm();
         JPanel center = new JPanel();
         center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
         center.setOpaque(false);
+        JLabel linesTitle = new JLabel("Danh sách thuốc trong đơn");
+        linesTitle.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        linesTitle.setForeground(MainFrame.TEXT);
+        center.add(linesTitle);
+        center.add(Box.createVerticalStrut(6));
         center.add(medicationForm);
         center.add(Box.createVerticalStrut(10));
         configureLineTable();
@@ -157,7 +171,7 @@ final class PrescriptionDialog extends JDialog {
 
         JPanel main = new JPanel(new BorderLayout(0, 10));
         main.setOpaque(false);
-        main.add(header, BorderLayout.NORTH);
+        main.add(contextCard, BorderLayout.NORTH);
         main.add(center, BorderLayout.CENTER);
         root.add(main, BorderLayout.CENTER);
 
@@ -169,11 +183,8 @@ final class PrescriptionDialog extends JDialog {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
         cancelButton.addActionListener(event -> dispose());
-        saveButton.setForeground(Color.WHITE);
-        saveButton.setBackground(MainFrame.BLUE);
-        saveButton.setOpaque(true);
-        saveButton.setBorderPainted(false);
-        saveButton.setFocusPainted(false);
+        view.component.UIStyle.secondaryButton(cancelButton);
+        view.component.UIStyle.primaryButton(saveButton);
         saveButton.addActionListener(event -> save());
         actions.add(cancelButton);
         actions.add(saveButton);
@@ -191,6 +202,11 @@ final class PrescriptionDialog extends JDialog {
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
                 new EmptyBorder(8, 10, 8, 10)));
+        JLabel formTitle = new JLabel("Thêm thuốc vào đơn");
+        formTitle.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        formTitle.setForeground(MainFrame.TEXT);
+        formTitle.setBorder(new EmptyBorder(0, 0, 8, 0));
+        formTitle.setAlignmentX(LEFT_ALIGNMENT);
         medicationSearch.setPreferredSize(new Dimension(150, 34));
         medicationCombo.setPreferredSize(new Dimension(240, 34));
         doseField.setPreferredSize(new Dimension(130, 34));
@@ -201,14 +217,24 @@ final class PrescriptionDialog extends JDialog {
         unitField.setPreferredSize(new Dimension(90, 34));
         instructionsField.setLineWrap(true);
         instructionsField.setWrapStyleWord(true);
-        instructionsField.setRows(2);
+        instructionsField.setRows(4);
         instructionsField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         instructionsField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
                 new EmptyBorder(5, 6, 5, 6)));
+        view.component.UIStyle.field(medicationSearch);
+        view.component.UIStyle.comboBox(medicationCombo);
+        view.component.UIStyle.field(doseField);
+        view.component.UIStyle.field(routeField);
+        view.component.UIStyle.field(frequencyField);
+        view.component.UIStyle.field(durationField);
+        view.component.UIStyle.field(quantityField);
+        view.component.UIStyle.field(unitField);
+        view.component.UIStyle.textArea(instructionsField);
 
         JScrollPane instructionScroll = new JScrollPane(instructionsField);
-        instructionScroll.setPreferredSize(new Dimension(320, 52));
+        instructionScroll.setPreferredSize(new Dimension(300, 92));
+        instructionScroll.setMinimumSize(new Dimension(260, 82));
 
         addLineButton.addActionListener(event -> addOrUpdateLine());
         newLineButton.addActionListener(event -> clearLineEditor());
@@ -223,23 +249,56 @@ final class PrescriptionDialog extends JDialog {
                 new JComponent[]{routeField, frequencyField, durationField,
                     quantityField, unitField},
                 new double[]{0.22, 0.24, 0.21, 0.15, 0.18});
+        medicineRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
+        usageRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
         JPanel instructionGroup = createFieldGroup("Hướng dẫn", instructionScroll);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         actions.setOpaque(false);
+        view.component.UIStyle.primaryButton(addLineButton);
+        view.component.UIStyle.secondaryButton(newLineButton);
+        view.component.UIStyle.dangerButton(removeLineButton);
         actions.add(addLineButton);
         actions.add(newLineButton);
         actions.add(removeLineButton);
-        JPanel bottomRow = new JPanel(new BorderLayout(12, 0));
-        bottomRow.setOpaque(false);
-        bottomRow.add(instructionGroup, BorderLayout.CENTER);
-        bottomRow.add(actions, BorderLayout.EAST);
+        instructionGroup.setPreferredSize(new Dimension(300, 102));
+        instructionGroup.setMinimumSize(new Dimension(260, 92));
+        instructionGroup.setMaximumSize(new Dimension(360, 112));
+        instructionGroup.setAlignmentX(LEFT_ALIGNMENT);
 
-        card.add(medicineRow);
-        card.add(Box.createVerticalStrut(9));
-        card.add(usageRow);
-        card.add(Box.createVerticalStrut(9));
-        card.add(bottomRow);
+        JPanel fields = new JPanel();
+        fields.setOpaque(false);
+        fields.setLayout(new BoxLayout(fields, BoxLayout.Y_AXIS));
+        formTitle.setAlignmentX(LEFT_ALIGNMENT);
+        fields.add(formTitle);
+        fields.add(medicineRow);
+        fields.add(Box.createVerticalStrut(9));
+        fields.add(usageRow);
+        fields.add(Box.createVerticalStrut(9));
+        fields.add(actions);
+
+        JPanel editor = new JPanel(new GridBagLayout());
+        editor.setOpaque(false);
+        GridBagConstraints instructionConstraints = new GridBagConstraints();
+        instructionConstraints.gridx = 0;
+        instructionConstraints.gridy = 0;
+        instructionConstraints.weightx = 0.30;
+        instructionConstraints.weighty = 1;
+        instructionConstraints.fill = GridBagConstraints.BOTH;
+        instructionConstraints.anchor = GridBagConstraints.NORTHWEST;
+        instructionConstraints.insets = new Insets(0, 0, 0, 10);
+        editor.add(instructionGroup, instructionConstraints);
+
+        GridBagConstraints fieldsConstraints = new GridBagConstraints();
+        fieldsConstraints.gridx = 1;
+        fieldsConstraints.gridy = 0;
+        fieldsConstraints.weightx = 0.70;
+        fieldsConstraints.weighty = 1;
+        fieldsConstraints.fill = GridBagConstraints.BOTH;
+        fieldsConstraints.anchor = GridBagConstraints.NORTHWEST;
+        fieldsConstraints.insets = new Insets(0, 0, 0, 0);
+        editor.add(fields, fieldsConstraints);
+        card.add(editor);
         card.setAlignmentX(LEFT_ALIGNMENT);
         card.setMaximumSize(
                 new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));

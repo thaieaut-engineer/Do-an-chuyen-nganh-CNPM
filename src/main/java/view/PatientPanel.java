@@ -128,10 +128,14 @@ final class PatientPanel extends JPanel {
             currentPage = 0;
             loadPatients();
         });
+        UIStyle.secondaryButton(detailsButton);
+        detailsButton.addActionListener(event -> showSelectedPatient(PatientDialog.Mode.DETAILS));
         if (canEdit()) {
             configurePrimaryButton(addButton);
             addButton.addActionListener(event -> openPatientDialog(
                     null, PatientDialog.Mode.CREATE));
+            UIStyle.primaryButton(editButton);
+            editButton.addActionListener(event -> showSelectedPatient(PatientDialog.Mode.EDIT));
         }
     }
 
@@ -184,7 +188,7 @@ final class PatientPanel extends JPanel {
         table.setGridColor(MainFrame.BORDER);
         table.setShowVerticalLines(false);
         table.setFillsViewportHeight(true);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setSelectionBackground(new Color(226, 248, 246));
         table.setSelectionForeground(MainFrame.TEXT);
@@ -232,11 +236,12 @@ final class PatientPanel extends JPanel {
         JScrollPane scroll = new JScrollPane(table);
         scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         scroll.getViewport().setBackground(Color.WHITE);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setPreferredSize(new Dimension(0, 360));
         JPanel listAndDetail = new JPanel(new BorderLayout(14, 0));
         listAndDetail.setOpaque(false);
         listAndDetail.add(scroll, BorderLayout.CENTER);
-        patientDetail.setPreferredSize(new Dimension(330, 0));
+        patientDetail.setPreferredSize(new Dimension(350, 0));
         patientDetail.setBackground(Color.WHITE);
         patientDetail.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         showEmptyPatientPreview();
@@ -445,6 +450,7 @@ final class PatientPanel extends JPanel {
         status.setBackground("HoatDong".equals(patient.trangThai()) ? new Color(38, 157, 105) : new Color(210, 75, 83));
         status.setForeground(Color.WHITE);
         status.setBorder(new EmptyBorder(5, 9, 5, 9));
+        status.setAlignmentX(LEFT_ALIGNMENT);
         body.add(status);
         body.add(Box.createVerticalStrut(14));
         body.add(patientGroup("Thông tin cá nhân", new String[]{
@@ -457,20 +463,37 @@ final class PatientPanel extends JPanel {
             "Địa chỉ", safePatient(patient.diaChi()), "Ngày tạo hồ sơ", safePatient(patient.ngayTaoHoSo())}));
         JScrollPane scroll = new JScrollPane(body);
         scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(12);
         patientDetail.add(previewHeader(patient.hoTen(), patient.maBenhNhan()), BorderLayout.NORTH);
         patientDetail.add(scroll, BorderLayout.CENTER);
+        patientDetail.add(createPreviewActions(), BorderLayout.SOUTH);
         patientDetail.revalidate();
         patientDetail.repaint();
+    }
+
+    private JPanel createPreviewActions() {
+        JPanel actions = new JPanel(new GridLayout(1, canEdit() ? 2 : 1, 8, 0));
+        actions.setBackground(Color.WHITE);
+        actions.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, MainFrame.BORDER),
+                new EmptyBorder(10, 12, 12, 12)));
+        detailsButton.setPreferredSize(new Dimension(0, 38));
+        editButton.setPreferredSize(new Dimension(0, 38));
+        actions.add(detailsButton);
+        if (canEdit()) {
+            actions.add(editButton);
+        }
+        return actions;
     }
 
     private JPanel previewHeader(String title, String subtitle) {
         JPanel panel = new JPanel();
         panel.setBackground(MainFrame.NAVY);
         panel.setLayout(new javax.swing.BoxLayout(panel, javax.swing.BoxLayout.Y_AXIS));
-        panel.setBorder(new EmptyBorder(16, 18, 16, 18));
+        panel.setBorder(new EmptyBorder(14, 16, 14, 16));
         JLabel main = new JLabel(title);
         main.setForeground(Color.WHITE);
-        main.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        main.setFont(new Font("Segoe UI", Font.BOLD, 15));
         JLabel sub = new JLabel(subtitle);
         sub.setForeground(new Color(190, 215, 226));
         panel.add(main);
@@ -483,9 +506,11 @@ final class PatientPanel extends JPanel {
         JPanel panel = new JPanel();
         panel.setOpaque(false);
         panel.setLayout(new javax.swing.BoxLayout(panel, javax.swing.BoxLayout.Y_AXIS));
+        panel.setAlignmentX(LEFT_ALIGNMENT);
         JLabel heading = new JLabel(title);
         heading.setFont(new Font("Segoe UI", Font.BOLD, 12));
         heading.setForeground(MainFrame.TEXT);
+        heading.setAlignmentX(LEFT_ALIGNMENT);
         panel.add(heading);
         panel.add(Box.createVerticalStrut(7));
         for (int i = 0; i < values.length; i += 2) {

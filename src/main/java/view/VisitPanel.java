@@ -191,46 +191,50 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
     }
 
     private JPanel createFilters() {
-        JPanel card = new JPanel(new BorderLayout(8, 10));
+        JPanel card = new JPanel(new BorderLayout());
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(12, 14, 12, 14)));
-        JPanel searchRow = new JPanel(new BorderLayout(8, 0));
-        searchRow.setOpaque(false);
+                new EmptyBorder(10, 14, 10, 14)));
+        JPanel filters = new JPanel(new GridLayout(2, 1, 0, 7));
+        filters.setOpaque(false);
+
+        JPanel primaryRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        primaryRow.setOpaque(false);
         searchField.putClientProperty(
                 "JTextField.placeholderText",
                 "Mã lượt, mã bệnh nhân, tên, điện thoại, bác sĩ hoặc mã lịch hẹn");
-        searchRow.add(searchField, BorderLayout.CENTER);
+        searchField.setPreferredSize(new Dimension(340, 34));
+        UIStyle.field(searchField);
+        primaryRow.add(searchField);
         searchButton.addActionListener(event -> resetAndLoad());
-        searchRow.add(searchButton, BorderLayout.EAST);
-        card.add(searchRow, BorderLayout.NORTH);
-
-        JPanel filters = new JPanel();
-        filters.setOpaque(false);
-        filters.setLayout(new BoxLayout(filters, BoxLayout.Y_AXIS));
-        JPanel dateAndStatusRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
-        dateAndStatusRow.setOpaque(false);
+        UIStyle.secondaryButton(searchButton);
+        primaryRow.add(searchButton);
         dateRangeEnabled.setOpaque(false);
-        dateAndStatusRow.add(dateRangeEnabled);
-        dateAndStatusRow.add(new JLabel("Từ"));
-        dateAndStatusRow.add(fromDate);
-        dateAndStatusRow.add(new JLabel("Đến"));
-        dateAndStatusRow.add(toDate);
-        statusFilter.setPreferredSize(new Dimension(150, 34));
-        dateAndStatusRow.add(statusFilter);
-        clearButton.addActionListener(event -> clearFilters());
-        dateAndStatusRow.add(clearButton);
+        primaryRow.add(dateRangeEnabled);
+        JLabel fromLabel = new JLabel("Từ");
+        JLabel toLabel = new JLabel("Đến");
+        primaryRow.add(fromLabel);
+        primaryRow.add(fromDate);
+        primaryRow.add(toLabel);
+        primaryRow.add(toDate);
+        filters.add(primaryRow);
 
-        JPanel catalogRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
-        catalogRow.setOpaque(false);
+        JPanel secondaryRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        secondaryRow.setOpaque(false);
+        clearButton.addActionListener(event -> clearFilters());
         specialtyFilter.setPreferredSize(new Dimension(190, 34));
         doctorFilter.setPreferredSize(new Dimension(240, 34));
-        catalogRow.add(specialtyFilter);
-        catalogRow.add(doctorFilter);
-        filters.add(dateAndStatusRow);
-        filters.add(Box.createVerticalStrut(7));
-        filters.add(catalogRow);
+        statusFilter.setPreferredSize(new Dimension(150, 34));
+        UIStyle.comboBox(statusFilter);
+        UIStyle.comboBox(specialtyFilter);
+        UIStyle.comboBox(doctorFilter);
+        UIStyle.secondaryButton(clearButton);
+        secondaryRow.add(statusFilter);
+        secondaryRow.add(specialtyFilter);
+        secondaryRow.add(doctorFilter);
+        secondaryRow.add(clearButton);
+        filters.add(secondaryRow);
         card.add(filters, BorderLayout.CENTER);
         return card;
     }

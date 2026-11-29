@@ -12,7 +12,8 @@ public record EligibleVisit(
         String maChuyenKhoa,
         String tenChuyenKhoa,
         LocalDateTime thoiGianTiepNhan,
-        String trangThai) {
+        String trangThai,
+        String lyDoKham) {
     @Override
     public String toString() {
         return "Lượt " + maLuotKham + " · " + tenBenhNhan

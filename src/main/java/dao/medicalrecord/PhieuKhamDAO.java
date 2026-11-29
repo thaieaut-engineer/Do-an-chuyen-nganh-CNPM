@@ -191,12 +191,14 @@ public final class PhieuKhamDAO {
         String sql = """
                 SELECT lv.MaLuotKham, lv.MaBenhNhan, bn.HoTen AS TenBenhNhan,
                        bn.SoDienThoai, lv.MaNhanVien, nv.HoTen AS TenBacSi,
-                       bs.MaChuyenKhoa, ck.TenChuyenKhoa, lv.ThoiGianTiepNhan, lv.TrangThai
+                       bs.MaChuyenKhoa, ck.TenChuyenKhoa, lv.ThoiGianTiepNhan,
+                       lv.TrangThai, lh.LyDoKham
                 FROM dbo.LuotKham lv
                 JOIN dbo.BenhNhan bn ON bn.MaBenhNhan = lv.MaBenhNhan
                 JOIN dbo.BacSi bs ON bs.MaNhanVien = lv.MaNhanVien
                 JOIN dbo.NhanVien nv ON nv.MaNhanVien = bs.MaNhanVien
                 LEFT JOIN dbo.ChuyenKhoa ck ON ck.MaChuyenKhoa = bs.MaChuyenKhoa
+                LEFT JOIN dbo.LichHen lh ON lh.MaLichHen = lv.MaLichHen
                 WHERE lv.TrangThai IN (N'DangKham', N'ChoKetQua')
                   AND (? = 1 OR lv.MaNhanVien = ?)
                   AND NOT EXISTS (
@@ -221,7 +223,8 @@ public final class PhieuKhamDAO {
                             result.getString("MaChuyenKhoa"),
                             result.getString("TenChuyenKhoa"),
                             localDateTime(result, "ThoiGianTiepNhan"),
-                            result.getString("TrangThai")));
+                            result.getString("TrangThai"),
+                            result.getString("LyDoKham")));
                 }
             }
             return List.copyOf(visits);

@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.Window;
 import java.time.format.DateTimeFormatter;
 import javax.swing.BorderFactory;
@@ -28,32 +29,60 @@ final class VisitDetailDialog extends JDialog {
         super(owner, "Chi tiết lượt khám " + visit.maLuotKham(), ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(createContent(visit, canViewMedicalRecord, onShowServiceOrders, onAdvance));
-        setMinimumSize(new Dimension(560, 520));
-        setSize(600, 580);
+        setMinimumSize(new Dimension(760, 540));
+        setSize(860, 650);
         setLocationRelativeTo(owner);
     }
 
     private JPanel createContent(VisitDetail visit, boolean canViewMedicalRecord,
             Runnable onShowServiceOrders, Runnable onAdvance) {
-        JPanel root = new JPanel(new BorderLayout(0, 12));
+        JPanel root = new JPanel(new BorderLayout(0, 14));
         root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(18, 20, 16, 20));
+        root.setBorder(new EmptyBorder(20, 24, 18, 24));
         JLabel title = new JLabel("Chi tiết lượt khám");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 21));
         title.setForeground(MainFrame.TEXT);
         root.add(title, BorderLayout.NORTH);
 
-        JTextArea details = new JTextArea(format(visit, canViewMedicalRecord));
-        details.setEditable(false);
-        details.setLineWrap(true);
-        details.setWrapStyleWord(true);
-        details.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        details.setForeground(MainFrame.TEXT);
-        details.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(14, 14, 14, 14)));
-        JScrollPane scroll = new JScrollPane(details);
+        JPanel cards = new JPanel(new GridLayout(canViewMedicalRecord ? 3 : 3, 2, 12, 12));
+        cards.setOpaque(false);
+        cards.add(infoCard("LƯỢT KHÁM",
+                "Mã lượt khám", Long.toString(visit.maLuotKham()),
+                "Trạng thái", statusLabel(visit.trangThai()),
+                "Tiếp nhận", dateTime(visit.thoiGianTiepNhan()),
+                "Kết thúc", dateTime(visit.thoiGianKetThuc()),
+                "Ghi chú", safe(visit.ghiChu())));
+        cards.add(infoCard("BỆNH NHÂN",
+                "Mã bệnh nhân", safe(visit.maBenhNhan()),
+                "Họ tên", safe(visit.tenBenhNhan()),
+                "Ngày sinh", date(visit.ngaySinhBenhNhan()),
+                "Giới tính", safe(visit.gioiTinhBenhNhan()),
+                "Điện thoại", safe(visit.soDienThoaiBenhNhan()),
+                "Địa chỉ", safe(visit.diaChiBenhNhan())));
+        cards.add(infoCard("BẢO HIỂM Y TẾ",
+                "Số thẻ", safe(visit.soTheBHYT()),
+                "Trạng thái", insuranceStatus(visit.trangThaiBHYT()),
+                "Mức hưởng", insuranceRate(visit.mucHuongBHYT())));
+        cards.add(infoCard("BÁC SĨ PHỤ TRÁCH",
+                "Mã nhân viên", safe(visit.maNhanVien()),
+                "Họ tên", safe(visit.tenBacSi()),
+                "Chuyên khoa", safe(visit.tenChuyenKhoa())));
+        cards.add(infoCard("LỊCH HẸN",
+                "Mã lịch hẹn", visit.maLichHen() == null ? "—" : visit.maLichHen().toString(),
+                "Thời gian hẹn", dateTime(visit.thoiGianHen()),
+                "Trạng thái", statusLabel(visit.trangThaiLichHen())));
+        if (canViewMedicalRecord) {
+            cards.add(infoCard("PHIẾU KHÁM",
+                    "Mã phiếu khám", visit.maPhieuKham() == null ? "Chưa có" : visit.maPhieuKham().toString(),
+                    "Trạng thái", statusLabel(visit.trangThaiPhieuKham()),
+                    "Chỉ định đang xử lý", Long.toString(visit.chiDinhDangXuLy())));
+        }
+        JScrollPane scroll = new JScrollPane(cards,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(14);
+        scroll.getViewport().setOpaque(false);
         root.add(scroll, BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
@@ -88,6 +117,40 @@ final class VisitDetailDialog extends JDialog {
         footer.add(buttons, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
         return root;
+    }
+
+    private JPanel infoCard(String title, String... values) {
+        JPanel card = new JPanel(new BorderLayout(0, 8));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(11, 13, 11, 13)));
+        JLabel heading = new JLabel(title);
+        heading.setForeground(MainFrame.BLUE);
+        heading.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        JPanel content = new JPanel();
+        content.setOpaque(false);
+        content.setLayout(new javax.swing.BoxLayout(content, javax.swing.BoxLayout.Y_AXIS));
+        for (int i = 0; i + 1 < values.length; i += 2) {
+            JPanel row = new JPanel(new BorderLayout(8, 0));
+            row.setOpaque(false);
+            row.setBorder(new EmptyBorder(2, 0, 2, 0));
+            JLabel label = new JLabel(values[i]);
+            label.setForeground(MainFrame.MUTED);
+            label.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+            JLabel value = new JLabel(values[i + 1]);
+            value.setForeground(MainFrame.TEXT);
+            value.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            if ("Trạng thái".equals(values[i])) {
+                value.setForeground(new Color(28, 125, 117));
+            }
+            row.add(label, BorderLayout.WEST);
+            row.add(value, BorderLayout.CENTER);
+            content.add(row);
+        }
+        card.add(heading, BorderLayout.NORTH);
+        card.add(content, BorderLayout.CENTER);
+        return card;
     }
 
     private String format(VisitDetail visit, boolean canViewMedicalRecord) {

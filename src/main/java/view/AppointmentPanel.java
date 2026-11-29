@@ -243,56 +243,58 @@ final class AppointmentPanel extends JPanel implements FunctionStatisticsProvide
     }
 
     private JPanel createToolbar() {
-        JPanel root = new JPanel(new BorderLayout(8, 8));
+        JPanel root = new JPanel(new BorderLayout(14, 0));
         root.setOpaque(false);
         JPanel pageActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         pageActions.setOpaque(false);
         refreshButton.addActionListener(event -> refreshData());
+        UIStyle.secondaryButton(refreshButton);
         pageActions.add(refreshButton);
         if (canManage()) {
-            addButton.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            addButton.setForeground(Color.WHITE);
-            addButton.setBackground(MainFrame.BLUE);
-            addButton.setOpaque(true);
-            addButton.setBorderPainted(false);
-            addButton.setFocusPainted(false);
+            UIStyle.primaryButton(addButton);
             addButton.addActionListener(event -> openEditor(null));
             pageActions.add(addButton);
         }
-        JPanel filters = new JPanel();
+        JPanel filters = new JPanel(new GridLayout(2, 1, 0, 8));
         filters.setOpaque(false);
-        filters.setLayout(new javax.swing.BoxLayout(filters, javax.swing.BoxLayout.Y_AXIS));
-        JPanel dateFilters = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
-        dateFilters.setOpaque(false);
-        searchField.setPreferredSize(new Dimension(245, 34));
+        JPanel primaryFilters = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        primaryFilters.setOpaque(false);
+        searchField.setPreferredSize(new Dimension(250, 34));
         searchField.putClientProperty(
                 "JTextField.placeholderText", "Mã lịch, bệnh nhân, SĐT, bác sĩ...");
-        dateFilter.setPreferredSize(new Dimension(110, 34));
-        dateFilters.add(searchField);
-        dateFilters.add(dateFilter);
-        customDate.setPreferredSize(new Dimension(115, 34));
+        UIStyle.field(searchField);
+        dateFilter.setPreferredSize(new Dimension(118, 34));
+        UIStyle.comboBox(dateFilter);
+        primaryFilters.add(searchField);
+        primaryFilters.add(dateFilter);
+        customDate.setPreferredSize(new Dimension(120, 34));
         customDate.setValue(Date.from(databaseDate
                 .atStartOfDay(ZoneId.systemDefault()).toInstant()));
         customDate.setEnabled(false);
-        dateFilters.add(customDate);
-        filters.add(dateFilters);
-        JPanel catalogFilters = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
-        catalogFilters.setOpaque(false);
+        primaryFilters.add(customDate);
         statusFilter.addItem(new StatusChoice("", "Tất cả trạng thái"));
-        statusFilter.setPreferredSize(new Dimension(140, 34));
-        catalogFilters.add(statusFilter);
-        specialtyFilter.addItem(new SpecialtyChoice("", "Tất cả chuyên khoa"));
-        specialtyFilter.setPreferredSize(new Dimension(165, 34));
-        catalogFilters.add(specialtyFilter);
-        doctorFilter.addItem(new DoctorChoice("", "Tất cả bác sĩ", ""));
-        doctorFilter.setPreferredSize(new Dimension(150, 34));
-        clearFiltersButton.addActionListener(event -> clearFilters());
-        catalogFilters.add(doctorFilter);
-        catalogFilters.add(clearFiltersButton);
-        filters.add(catalogFilters);
+        statusFilter.setPreferredSize(new Dimension(150, 34));
+        UIStyle.comboBox(statusFilter);
+        primaryFilters.add(statusFilter);
+        filters.add(primaryFilters);
 
-        root.add(pageActions, BorderLayout.NORTH);
+        JPanel secondaryFilters = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        secondaryFilters.setOpaque(false);
+        specialtyFilter.addItem(new SpecialtyChoice("", "Tất cả chuyên khoa"));
+        specialtyFilter.setPreferredSize(new Dimension(180, 34));
+        UIStyle.comboBox(specialtyFilter);
+        secondaryFilters.add(specialtyFilter);
+        doctorFilter.addItem(new DoctorChoice("", "Tất cả bác sĩ", ""));
+        doctorFilter.setPreferredSize(new Dimension(165, 34));
+        UIStyle.comboBox(doctorFilter);
+        clearFiltersButton.addActionListener(event -> clearFilters());
+        UIStyle.secondaryButton(clearFiltersButton);
+        secondaryFilters.add(doctorFilter);
+        secondaryFilters.add(clearFiltersButton);
+        filters.add(secondaryFilters);
+
         root.add(filters, BorderLayout.CENTER);
+        root.add(pageActions, BorderLayout.EAST);
 
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override

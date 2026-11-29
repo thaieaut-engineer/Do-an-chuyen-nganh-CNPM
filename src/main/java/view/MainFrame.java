@@ -132,7 +132,7 @@ public class MainFrame extends JFrame {
         workspace.setBackground(PAGE);
         workspace.add(header, BorderLayout.NORTH);
         pageHost.setBackground(PAGE);
-        workspaceTabs.addTab("Nghiệp vụ", new JPanel());
+        workspaceTabs.addTab("Danh sách", new JPanel());
         statisticsHost.setBackground(PAGE);
         workspaceTabs.addTab("Thống kê chức năng", statisticsHost);
         workspaceTabs.setBackground(PAGE);

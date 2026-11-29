@@ -261,8 +261,10 @@ final class MedicalRecordDialog extends JDialog {
         EligibleVisit visit = (EligibleVisit) visitSelector.getSelectedItem();
         if (visit == null) {
             visitInfo.setText("Không có lượt khám đủ điều kiện.");
+            reasonField.setText("");
             return;
         }
+        reasonField.setText(visit.lyDoKham() == null ? "" : visit.lyDoKham());
         visitInfo.setText(visit.maBenhNhan() + " — " + visit.tenBenhNhan()
                 + " · Bác sĩ: " + visit.tenBacSi()
                 + " · " + safe(visit.tenChuyenKhoa())

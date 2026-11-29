@@ -3,12 +3,18 @@ package view;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.Window;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
@@ -17,6 +23,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.border.EmptyBorder;
@@ -28,111 +35,108 @@ final class PrescriptionDetailDialog extends JDialog {
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final Color CARD_BACKGROUND = new Color(0xFBFCFD);
+    private static final Color CARD_HEADER = new Color(0xF2F6F8);
 
     PrescriptionDetailDialog(Window owner, PrescriptionDetail detail,
             Runnable onEdit, Runnable onCancel) {
-        super(owner, "Chi tiết đơn thuốc " + detail.maDonThuoc(),
-                ModalityType.APPLICATION_MODAL);
+        super(owner, "Chi tiết đơn thuốc " + detail.maDonThuoc(), ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(createContent(detail, onEdit, onCancel));
-        setMinimumSize(new Dimension(820, 620));
-        setSize(1040, 740);
+        setMinimumSize(new Dimension(760, 520));
+        setSize(900, 620);
         setLocationRelativeTo(owner);
     }
 
-    private JPanel createContent(PrescriptionDetail detail, Runnable onEdit, Runnable onCancel) {
-        JPanel root = new JPanel(new BorderLayout(0, 10));
+    private JPanel createContent(PrescriptionDetail detail,
+            Runnable onEdit, Runnable onCancel) {
+        JPanel root = new JPanel(new BorderLayout(0, 12));
         root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(16, 18, 14, 18));
+        root.setBorder(new EmptyBorder(18, 22, 16, 22));
 
-        JPanel header = new JPanel(new GridLayout(0, 2, 14, 5));
+        JPanel header = new JPanel(new BorderLayout(12, 0));
         header.setOpaque(false);
-        addLabel(header, "Mã đơn thuốc: " + detail.maDonThuoc());
-        addLabel(header, "Ngày kê: " + dateTime(detail.ngayKe()));
-        addLabel(header, "Trạng thái: " + statusLabel(detail.trangThai()));
-        addLabel(header, "Bác sĩ kê: " + safe(detail.tenBacSi())
-                + " (" + safe(detail.maBacSi()) + ")");
-        addLabel(header, "Chuyên khoa: " + safe(detail.tenChuyenKhoa()));
-        addLabel(header, "Mã lượt khám: " + detail.maLuotKham()
-                + " · " + statusLabel(detail.trangThaiLuotKham()));
-        addLabel(header, "Tiếp nhận: " + dateTime(detail.thoiGianTiepNhan()));
-        addLabel(header, "Tình trạng xuất: "
-                + (detail.daXuatThuoc() ? "Đã liên kết phiếu xuất" : "Chưa xuất"));
-        addLabel(header, "Bệnh nhân: " + safe(detail.tenBenhNhan())
-                + " (" + safe(detail.maBenhNhan()) + ")");
-        addLabel(header, "Điện thoại: " + safe(detail.soDienThoai()));
-        addLabel(header, "Ngày sinh: " + date(detail.ngaySinh())
-                + " · " + safe(detail.gioiTinh()));
-        JTextArea directions = new JTextArea(
-                "Lời dặn: " + safe(detail.loiDan()));
-        directions.setEditable(false);
-        directions.setLineWrap(true);
-        directions.setWrapStyleWord(true);
-        directions.setRows(2);
-        directions.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        directions.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(6, 8, 6, 8)));
-        header.add(directions);
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("Chi tiết đơn thuốc");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 21));
+        title.setForeground(MainFrame.TEXT);
+        JLabel subtitle = new JLabel("Thông tin kê đơn, bệnh nhân và danh sách thuốc");
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        subtitle.setForeground(MainFrame.MUTED);
+        heading.add(title);
+        heading.add(Box.createVerticalStrut(4));
+        heading.add(subtitle);
+        header.add(heading, BorderLayout.WEST);
+        header.add(statusBadge(detail.trangThai()), BorderLayout.EAST);
         root.add(header, BorderLayout.NORTH);
 
-        DefaultTableModel model = new DefaultTableModel(
-                new Object[]{"Mã thuốc", "Tên thuốc", "Hoạt chất / hàm lượng",
-                    "Liều dùng", "Đường dùng", "Tần suất", "Thời gian",
-                    "Số lượng", "Đơn vị", "Hướng dẫn"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        for (PrescriptionLineDetail line : detail.lines()) {
-            model.addRow(new Object[]{
-                    line.maThuoc(),
-                    line.tenThuoc(),
-                    join(line.hoatChat(), line.hamLuong()),
-                    line.lieuDung(),
-                    safe(line.duongDung()),
-                    safe(line.tanSuat()),
-                    safe(line.thoiGianDung()),
-                    line.soLuong(),
-                    safe(line.donViTinh()),
-                    safe(line.huongDan())
-            });
-        }
-        JTable table = new JTable(model);
-        table.setRowHeight(38);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setAutoCreateRowSorter(true);
-        table.setFillsViewportHeight(true);
-        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        table.setGridColor(MainFrame.BORDER);
-        table.setShowVerticalLines(false);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        JTableHeader tableHeader = table.getTableHeader();
-        tableHeader.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        tableHeader.setPreferredSize(new Dimension(0, 36));
-        tableHeader.setForeground(MainFrame.MUTED);
-        tableHeader.setBackground(new Color(0xF5F7FA));
-        tableHeader.setReorderingAllowed(false);
-        int[] widths = {95, 160, 180, 130, 100, 170, 105, 90, 85, 270};
-        for (int i = 0; i < widths.length; i++) {
-            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        }
-        JScrollPane tableScroll = new JScrollPane(table);
-        tableScroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
-        tableScroll.getViewport().setBackground(Color.WHITE);
-        root.add(tableScroll, BorderLayout.CENTER);
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setOpaque(false);
+        JPanel summary = new JPanel(new GridLayout(0, 2, 12, 12));
+        summary.setOpaque(false);
+        summary.add(section("Thông tin đơn thuốc", new String[][]{
+            {"Mã đơn thuốc", Long.toString(detail.maDonThuoc())},
+            {"Ngày kê", dateTime(detail.ngayKe())},
+            {"Trạng thái", statusLabel(detail.trangThai())},
+            {"Tình trạng xuất", detail.daXuatThuoc()
+                    ? "Đã liên kết phiếu xuất" : "Chưa xuất thuốc"}
+        }));
+        summary.add(section("Lượt khám", new String[][]{
+            {"Mã lượt khám", Long.toString(detail.maLuotKham())},
+            {"Tiếp nhận", dateTime(detail.thoiGianTiepNhan())},
+            {"Trạng thái lượt khám", statusLabel(detail.trangThaiLuotKham())},
+            {"Chuyên khoa", safe(detail.tenChuyenKhoa())}
+        }));
+        summary.add(section("Bệnh nhân", new String[][]{
+            {"Họ tên", safe(detail.tenBenhNhan())},
+            {"Mã bệnh nhân", safe(detail.maBenhNhan())},
+            {"Ngày sinh", date(detail.ngaySinh())},
+            {"Giới tính", safe(detail.gioiTinh())},
+            {"Điện thoại", safe(detail.soDienThoai())}
+        }));
+        summary.add(section("Bác sĩ kê đơn", new String[][]{
+            {"Họ tên", safe(detail.tenBacSi())},
+            {"Mã nhân viên", safe(detail.maBacSi())}
+        }));
+        body.add(summary, BorderLayout.NORTH);
 
-        JLabel note = new JLabel(detail.lines().size() + " dòng thuốc"
-                + (detail.daXuatThuoc()
-                        ? " · Đơn đã liên kết với nghiệp vụ xuất thuốc."
-                        : " · Kê đơn không làm thay đổi tồn kho."));
-        note.setForeground(MainFrame.MUTED);
-        note.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        JPanel footer = new JPanel(new BorderLayout(10, 0));
+        JPanel prescription = new JPanel(new BorderLayout(0, 8));
+        prescription.setOpaque(false);
+        JLabel tableTitle = new JLabel("Danh sách thuốc (" + detail.lines().size() + " dòng)");
+        tableTitle.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        tableTitle.setForeground(MainFrame.TEXT);
+        prescription.add(tableTitle, BorderLayout.NORTH);
+        prescription.add(createMedicineTable(detail), BorderLayout.CENTER);
+        body.add(prescription, BorderLayout.CENTER);
+
+        JPanel note = new JPanel(new BorderLayout(8, 0));
+        note.setBackground(new Color(0xF5F8FA));
+        note.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(8, 10, 8, 10)));
+        JLabel noteTitle = new JLabel("Lời dặn");
+        noteTitle.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        noteTitle.setForeground(MainFrame.TEXT);
+        note.add(noteTitle, BorderLayout.WEST);
+        JLabel noteText = new JLabel(safe(detail.loiDan()));
+        noteText.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        noteText.setForeground(MainFrame.TEXT);
+        note.add(noteText, BorderLayout.CENTER);
+        body.add(note, BorderLayout.SOUTH);
+        root.add(body, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
-        footer.add(note, BorderLayout.CENTER);
-        JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, MainFrame.BORDER));
+        JLabel hint = new JLabel(detail.daXuatThuoc()
+                ? "Đơn thuốc đã được liên kết với nghiệp vụ xuất thuốc."
+                : "Kê đơn thuốc không làm thay đổi tồn kho.");
+        hint.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        hint.setForeground(MainFrame.MUTED);
+        footer.add(hint, BorderLayout.WEST);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
         actions.setOpaque(false);
         if (onEdit != null) {
             JButton edit = new JButton("Chỉnh sửa");
@@ -149,29 +153,117 @@ final class PrescriptionDetailDialog extends JDialog {
         JButton close = new JButton("Đóng");
         view.component.UIStyle.secondaryButton(close);
         close.addActionListener(event -> dispose());
-        footer.add(actions, BorderLayout.WEST);
-        JPanel closePanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
-        closePanel.setOpaque(false);
-        closePanel.add(close);
-        footer.add(closePanel, BorderLayout.EAST);
+        actions.add(close);
+        footer.add(actions, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
         return root;
     }
 
-    private void addLabel(JPanel panel, String text) {
-        JLabel label = new JLabel(text);
-        label.setForeground(MainFrame.TEXT);
-        label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        panel.add(label);
+    private JScrollPane createMedicineTable(PrescriptionDetail detail) {
+        DefaultTableModel model = new DefaultTableModel(
+                new Object[]{"Mã thuốc", "Tên thuốc", "Hoạt chất / hàm lượng",
+                    "Liều dùng", "Đường dùng", "Tần suất", "Thời gian",
+                    "Số lượng", "Đơn vị", "Hướng dẫn"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        for (PrescriptionLineDetail line : detail.lines()) {
+            model.addRow(new Object[]{
+                line.maThuoc(), line.tenThuoc(), join(line.hoatChat(), line.hamLuong()),
+                line.lieuDung(), safe(line.duongDung()), safe(line.tanSuat()),
+                safe(line.thoiGianDung()), line.soLuong(), safe(line.donViTinh()),
+                safe(line.huongDan())
+            });
+        }
+        JTable table = new JTable(model);
+        view.component.UIStyle.table(table);
+        table.setRowHeight(40);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setAutoCreateRowSorter(true);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        table.setShowHorizontalLines(false);
+        table.setShowVerticalLines(false);
+        JTableHeader tableHeader = table.getTableHeader();
+        tableHeader.setPreferredSize(new Dimension(0, 40));
+        tableHeader.setReorderingAllowed(false);
+        int[] widths = {105, 170, 190, 125, 105, 170, 105, 90, 85, 260};
+        for (int index = 0; index < widths.length; index++) {
+            table.getColumnModel().getColumn(index).setPreferredWidth(widths[index]);
+        }
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
+        scroll.getViewport().setBackground(Color.WHITE);
+        scroll.getVerticalScrollBar().setUnitIncrement(14);
+        return scroll;
+    }
+
+    private JPanel section(String titleText, String[][] values) {
+        JPanel card = new JPanel(new BorderLayout());
+        card.setBackground(CARD_BACKGROUND);
+        card.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
+        JLabel title = new JLabel(titleText);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        title.setForeground(MainFrame.TEXT);
+        title.setOpaque(true);
+        title.setBackground(CARD_HEADER);
+        title.setBorder(new EmptyBorder(9, 12, 8, 12));
+        card.add(title, BorderLayout.NORTH);
+
+        JPanel content = new JPanel(new GridBagLayout());
+        content.setOpaque(false);
+        content.setBorder(new EmptyBorder(9, 12, 10, 12));
+        for (int index = 0; index < values.length; index++) {
+            GridBagConstraints labelConstraints = new GridBagConstraints();
+            labelConstraints.gridx = 0;
+            labelConstraints.gridy = index;
+            labelConstraints.anchor = GridBagConstraints.NORTHWEST;
+            labelConstraints.insets = new Insets(0, 0, 6, 12);
+            JLabel label = new JLabel(values[index][0]);
+            label.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+            label.setForeground(MainFrame.MUTED);
+            content.add(label, labelConstraints);
+
+            GridBagConstraints valueConstraints = new GridBagConstraints();
+            valueConstraints.gridx = 1;
+            valueConstraints.gridy = index;
+            valueConstraints.weightx = 1;
+            valueConstraints.fill = GridBagConstraints.HORIZONTAL;
+            valueConstraints.anchor = GridBagConstraints.NORTHWEST;
+            valueConstraints.insets = new Insets(0, 0, 6, 0);
+            JLabel value = new JLabel(values[index][1]);
+            value.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            value.setForeground(MainFrame.TEXT);
+            value.setHorizontalAlignment(SwingConstants.LEFT);
+            content.add(value, valueConstraints);
+        }
+        card.add(content, BorderLayout.CENTER);
+        return card;
+    }
+
+    private JLabel statusBadge(String status) {
+        JLabel badge = new JLabel(statusLabel(status));
+        badge.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        badge.setForeground(Color.WHITE);
+        badge.setBackground(statusColor(status));
+        badge.setOpaque(true);
+        badge.setBorder(new EmptyBorder(7, 11, 7, 11));
+        return badge;
+    }
+
+    private Color statusColor(String status) {
+        return switch (status == null ? "" : status) {
+            case "DaCapPhat", "DaGuiKho", "DaKy" -> new Color(0x2E8B68);
+            case "Huy" -> new Color(0xC44D5A);
+            case "DangKham", "ChoKetQua" -> new Color(0x3C79B8);
+            default -> new Color(0xB4771A);
+        };
     }
 
     private String join(String first, String second) {
-        if (first == null || first.isBlank()) {
-            return safe(second);
-        }
-        if (second == null || second.isBlank()) {
-            return first;
-        }
+        if (first == null || first.isBlank()) return safe(second);
+        if (second == null || second.isBlank()) return first;
         return first + " · " + second;
     }
 

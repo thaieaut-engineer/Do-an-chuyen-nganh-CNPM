@@ -38,7 +38,7 @@ final class AppointmentDetailDialog extends JDialog {
     private final LichHenBUS appointmentBUS;
     private final BenhNhanBUS patientBUS;
     private final long appointmentId;
-    private final JPanel details = new JPanel(new java.awt.GridLayout(0, 2, 14, 8));
+    private final JPanel details = new JPanel(new java.awt.GridLayout(0, 4, 18, 8));
     private final DefaultTableModel historyModel = new DefaultTableModel(
             new Object[]{"Thời điểm", "Người thay đổi", "Hành động",
                 "Lý do", "Giá trị mới"}, 0) {
@@ -63,8 +63,8 @@ final class AppointmentDetailDialog extends JDialog {
         this.appointmentId = appointmentId;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(createContent());
-        setMinimumSize(new Dimension(760, 600));
-        setSize(840, 700);
+        setMinimumSize(new Dimension(760, 560));
+        setSize(860, 650);
         setLocationRelativeTo(owner);
         loadData();
     }
@@ -88,11 +88,16 @@ final class AppointmentDetailDialog extends JDialog {
         top.add(message, BorderLayout.SOUTH);
         root.add(top, BorderLayout.NORTH);
         JTable history = new JTable(historyModel);
-        history.setRowHeight(34);
+        view.component.UIStyle.table(history);
+        history.setRowHeight(32);
         history.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         history.setFillsViewportHeight(true);
         history.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
-        history.setPreferredScrollableViewportSize(new Dimension(760, 210));
+        history.setPreferredScrollableViewportSize(new Dimension(760, 165));
+        history.getColumnModel().getColumn(0).setPreferredWidth(145);
+        history.getColumnModel().getColumn(1).setPreferredWidth(130);
+        history.getColumnModel().getColumn(2).setPreferredWidth(125);
+        history.getColumnModel().getColumn(3).setPreferredWidth(175);
         JScrollPane historyScroll = new JScrollPane(history);
         historyScroll.setBorder(BorderFactory.createTitledBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
@@ -195,6 +200,12 @@ final class AppointmentDetailDialog extends JDialog {
         JLabel value = new JLabel(empty(valueText));
         value.setForeground(MainFrame.TEXT);
         value.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        if ("Trạng thái".equals(labelText)) {
+            value.setOpaque(true);
+            value.setForeground(Color.WHITE);
+            value.setBackground(new Color(38, 157, 105));
+            value.setBorder(new EmptyBorder(4, 8, 4, 8));
+        }
         details.add(label);
         details.add(value);
     }

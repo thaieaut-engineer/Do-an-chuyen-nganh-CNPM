@@ -3,16 +3,24 @@ package view;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.Window;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JDialog;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
+import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import model.serviceorder.ServiceOrderDetail;
 
@@ -21,91 +29,186 @@ final class ServiceOrderDetailDialog extends JDialog {
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final Color CARD_BACKGROUND = new Color(0xFBFCFD);
+    private static final Color CARD_HEADER = new Color(0xF2F6F8);
 
     ServiceOrderDetailDialog(Window owner, ServiceOrderDetail detail,
             Runnable onEdit, Runnable onCancel) {
-        super(owner, "Chi tiết chỉ định " + detail.maChiDinh(),
-                ModalityType.APPLICATION_MODAL);
+        super(owner, "Chi tiết chỉ định " + detail.maChiDinh(), ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        JTextArea content = new JTextArea(format(detail));
-        content.setEditable(false);
-        content.setLineWrap(true);
-        content.setWrapStyleWord(true);
-        content.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        content.setForeground(MainFrame.TEXT);
-        content.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(14, 14, 14, 14)));
-        JPanel root = new JPanel(new BorderLayout());
+        setContentPane(createContent(detail, onEdit, onCancel));
+        setMinimumSize(new Dimension(720, 540));
+        setSize(820, 650);
+        setLocationRelativeTo(owner);
+    }
+
+    private JPanel createContent(ServiceOrderDetail detail,
+            Runnable onEdit, Runnable onCancel) {
+        JPanel root = new JPanel(new BorderLayout(0, 12));
         root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(18, 20, 18, 20));
-        JScrollPane scroll = new JScrollPane(content);
-        scroll.setBorder(null);
+        root.setBorder(new EmptyBorder(18, 22, 16, 22));
+
+        JPanel header = new JPanel(new BorderLayout(12, 0));
+        header.setOpaque(false);
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("Chi tiết chỉ định dịch vụ");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 21));
+        title.setForeground(MainFrame.TEXT);
+        JLabel subtitle = new JLabel("Theo dõi thông tin chỉ định, dịch vụ và kết quả thực hiện");
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        subtitle.setForeground(MainFrame.MUTED);
+        heading.add(title);
+        heading.add(Box.createVerticalStrut(4));
+        heading.add(subtitle);
+        header.add(heading, BorderLayout.WEST);
+        header.add(statusBadge(detail.trangThai()), BorderLayout.EAST);
+        root.add(header, BorderLayout.NORTH);
+
+        JPanel cards = new JPanel(new GridLayout(0, 2, 12, 12));
+        cards.setOpaque(false);
+        cards.add(section("Thông tin chỉ định", new String[][]{
+            {"Mã chỉ định", Long.toString(detail.maChiDinh())},
+            {"Thời gian chỉ định", dateTime(detail.thoiGianChiDinh())},
+            {"Thời gian thực hiện", dateTime(detail.thoiGianThucHien())},
+            {"Trạng thái", statusLabel(detail.trangThai())}
+        }));
+        cards.add(section("Lượt khám / phiếu khám", new String[][]{
+            {"Mã lượt khám", Long.toString(detail.maLuotKham())},
+            {"Mã phiếu khám", Long.toString(detail.maPhieuKham())},
+            {"Trạng thái phiếu", safe(detail.trangThaiPhieuKham())}
+        }));
+        cards.add(section("Bệnh nhân", new String[][]{
+            {"Mã bệnh nhân", safe(detail.maBenhNhan())},
+            {"Họ tên", safe(detail.tenBenhNhan())},
+            {"Ngày sinh", date(detail.ngaySinh())},
+            {"Giới tính", safe(detail.gioiTinh())}
+        }));
+        cards.add(section("Bác sĩ phụ trách", new String[][]{
+            {"Mã nhân viên", safe(detail.maBacSi())},
+            {"Họ tên", safe(detail.tenBacSi())},
+            {"Chuyên khoa", safe(detail.tenChuyenKhoa())}
+        }));
+        cards.add(section("Dịch vụ", new String[][]{
+            {"Mã dịch vụ", safe(detail.maDichVu())},
+            {"Tên dịch vụ", safe(detail.tenDichVu())},
+            {"Loại dịch vụ", safe(detail.loaiDichVu())},
+            {"Đơn vị tính", safe(detail.donViTinh())},
+            {"Người thực hiện", safe(detail.tenNhanVienThucHien())}
+        }));
+        cards.add(section("Kết quả & thanh toán", new String[][]{
+            {"Ghi chú", safe(detail.ghiChu())},
+            {"Kết quả", safe(detail.ketQua())},
+            {"Tình trạng tính phí", detail.daTinhPhi()
+                    ? "Đã có chi tiết phiếu tính phí"
+                    : "Chưa có chi tiết phiếu tính phí"}
+        }));
+
+        JScrollPane scroll = new JScrollPane(cards);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
         root.add(scroll, BorderLayout.CENTER);
+
         JButton close = new JButton("Đóng");
         view.component.UIStyle.secondaryButton(close);
         close.addActionListener(event -> dispose());
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
-        footer.setBorder(new EmptyBorder(4, 0, 0, 0));
-        JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+        footer.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, MainFrame.BORDER));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
         actions.setOpaque(false);
         if (onEdit != null) {
             JButton edit = new JButton("Chỉnh sửa");
             view.component.UIStyle.primaryButton(edit);
-            edit.addActionListener(event -> { dispose(); onEdit.run(); });
+            edit.addActionListener(event -> {
+                dispose();
+                onEdit.run();
+            });
             actions.add(edit);
         }
         if (onCancel != null) {
             JButton cancel = new JButton("Hủy chỉ định");
             view.component.UIStyle.dangerButton(cancel);
-            cancel.addActionListener(event -> { dispose(); onCancel.run(); });
+            cancel.addActionListener(event -> {
+                dispose();
+                onCancel.run();
+            });
             actions.add(cancel);
         }
         footer.add(actions, BorderLayout.WEST);
-        JPanel closePanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+        JPanel closePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 10));
         closePanel.setOpaque(false);
         closePanel.add(close);
         footer.add(closePanel, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
-        setContentPane(root);
-        setMinimumSize(new Dimension(560, 520));
-        setSize(650, 650);
-        setLocationRelativeTo(owner);
+        return root;
     }
 
-    private String format(ServiceOrderDetail detail) {
-        return "CHỈ ĐỊNH DỊCH VỤ\n"
-                + "Mã chỉ định: " + detail.maChiDinh() + "\n"
-                + "Trạng thái: " + statusLabel(detail.trangThai()) + "\n"
-                + "Thời gian chỉ định: " + dateTime(detail.thoiGianChiDinh()) + "\n"
-                + "Thời gian thực hiện: " + dateTime(detail.thoiGianThucHien()) + "\n\n"
-                + "LƯỢT KHÁM / PHIẾU KHÁM\n"
-                + "Mã lượt khám: " + detail.maLuotKham() + "\n"
-                + "Mã phiếu khám: " + detail.maPhieuKham() + "\n"
-                + "Trạng thái phiếu: " + safe(detail.trangThaiPhieuKham()) + "\n\n"
-                + "BỆNH NHÂN\n"
-                + "Mã bệnh nhân: " + safe(detail.maBenhNhan()) + "\n"
-                + "Họ tên: " + safe(detail.tenBenhNhan()) + "\n"
-                + "Ngày sinh: " + date(detail.ngaySinh()) + "\n"
-                + "Giới tính: " + safe(detail.gioiTinh()) + "\n\n"
-                + "BÁC SĨ PHỤ TRÁCH\n"
-                + "Mã nhân viên: " + safe(detail.maBacSi()) + "\n"
-                + "Họ tên: " + safe(detail.tenBacSi()) + "\n"
-                + "Chuyên khoa: " + safe(detail.tenChuyenKhoa()) + "\n\n"
-                + "DỊCH VỤ\n"
-                + "Mã dịch vụ: " + safe(detail.maDichVu()) + "\n"
-                + "Tên dịch vụ: " + safe(detail.tenDichVu()) + "\n"
-                + "Loại dịch vụ: " + safe(detail.loaiDichVu()) + "\n"
-                + "Đơn vị tính: " + safe(detail.donViTinh()) + "\n"
-                + "Người thực hiện: " + safe(detail.tenNhanVienThucHien()) + "\n\n"
-                + "Ghi chú: " + safe(detail.ghiChu()) + "\n"
-                + "Kết quả: " + safe(detail.ketQua()) + "\n"
-                + "Tình trạng tính phí: "
-                + (detail.daTinhPhi() ? "Đã có chi tiết phiếu tính phí"
-                        : "Chưa có chi tiết phiếu tính phí")
-                + "\n\nGiá và số lượng không được lưu trên bảng chỉ định; "
-                + "không thể khôi phục giá lịch sử từ màn hình này.";
+    private JPanel section(String titleText, String[][] values) {
+        JPanel card = new JPanel(new BorderLayout());
+        card.setBackground(CARD_BACKGROUND);
+        card.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
+
+        JLabel title = new JLabel(titleText);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        title.setForeground(MainFrame.TEXT);
+        title.setBorder(new EmptyBorder(10, 12, 9, 12));
+        title.setOpaque(true);
+        title.setBackground(CARD_HEADER);
+        card.add(title, BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new GridBagLayout());
+        body.setOpaque(false);
+        body.setBorder(new EmptyBorder(10, 12, 11, 12));
+        for (int index = 0; index < values.length; index++) {
+            GridBagConstraints labelConstraints = new GridBagConstraints();
+            labelConstraints.gridx = 0;
+            labelConstraints.gridy = index;
+            labelConstraints.weightx = 0;
+            labelConstraints.anchor = GridBagConstraints.NORTHWEST;
+            labelConstraints.insets = new Insets(0, 0, 7, 12);
+            JLabel label = new JLabel(values[index][0]);
+            label.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+            label.setForeground(MainFrame.MUTED);
+            body.add(label, labelConstraints);
+
+            GridBagConstraints valueConstraints = new GridBagConstraints();
+            valueConstraints.gridx = 1;
+            valueConstraints.gridy = index;
+            valueConstraints.weightx = 1;
+            valueConstraints.fill = GridBagConstraints.HORIZONTAL;
+            valueConstraints.anchor = GridBagConstraints.NORTHWEST;
+            valueConstraints.insets = new Insets(0, 0, 7, 0);
+            JLabel value = new JLabel(values[index][1]);
+            value.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            value.setForeground(MainFrame.TEXT);
+            value.setHorizontalAlignment(SwingConstants.LEFT);
+            body.add(value, valueConstraints);
+        }
+        card.add(body, BorderLayout.CENTER);
+        return card;
+    }
+
+    private JLabel statusBadge(String status) {
+        JLabel badge = new JLabel(statusLabel(status));
+        badge.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        badge.setForeground(Color.WHITE);
+        badge.setBackground(statusColor(status));
+        badge.setOpaque(true);
+        badge.setBorder(new EmptyBorder(7, 11, 7, 11));
+        return badge;
+    }
+
+    private Color statusColor(String status) {
+        return switch (status == null ? "" : status) {
+            case "HoanTat" -> new Color(0x2E8B68);
+            case "DaHuy" -> new Color(0xC44D5A);
+            case "DangThucHien" -> new Color(0x3C79B8);
+            default -> new Color(0xB4771A);
+        };
     }
 
     private String statusLabel(String status) {
