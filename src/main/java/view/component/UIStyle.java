@@ -7,6 +7,8 @@ import java.awt.Insets;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JPasswordField;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
@@ -16,16 +18,18 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 
 /** Bộ quy chuẩn hiển thị dùng chung cho các màn hình của hệ thống. */
 public final class UIStyle {
     public static final Color PRIMARY = new Color(0x02B5AB);
     public static final Color PRIMARY_DARK = new Color(0x008F88);
-    public static final Color SUCCESS = new Color(0x2E8B68);
-    public static final Color WARNING = new Color(0xB4771A);
-    public static final Color DANGER = new Color(0xC44D5A);
-    public static final Color INFO = new Color(0x3C79B8);
+    public static final Color SUCCESS = new Color(0x168A5B);
+    public static final Color WARNING = new Color(0xC98200);
+    public static final Color DANGER = new Color(0xD04455);
+    public static final Color INFO = new Color(0x2F73C8);
+    public static final Color PURPLE = new Color(0x7654B8);
     public static final Color SURFACE = Color.WHITE;
     public static final Color SUBTLE = new Color(0xF8FAFC);
     public static final Color BORDER = new Color(0xE3E9EF);
@@ -101,6 +105,7 @@ public final class UIStyle {
         button.setMargin(new Insets(10, 16, 10, 16));
         button.putClientProperty("JButton.buttonType", "roundRect");
         button.putClientProperty("FlatLaf.style", "focusWidth: 0; hoverBackground: #0AAEA5; pressedBackground: #008F88");
+        decorateButton(button, Color.WHITE);
         button.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
     }
 
@@ -115,12 +120,118 @@ public final class UIStyle {
         button.setFocusPainted(false);
         button.putClientProperty("JButton.buttonType", "roundRect");
         button.putClientProperty("FlatLaf.style", "focusWidth: 0; hoverBackground: #F1F8F8");
+        decorateButton(button, TEXT);
+        applySecondaryTone(button);
         button.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
     }
 
     public static void dangerButton(JButton button) {
         primaryButton(button);
         button.setBackground(DANGER);
+        button.putClientProperty("FlatLaf.style",
+                "focusWidth: 0; hoverBackground: #E05263; pressedBackground: #AF3040");
+    }
+
+    public static void successButton(JButton button) {
+        primaryButton(button);
+        button.setBackground(SUCCESS);
+        button.putClientProperty("FlatLaf.style",
+                "focusWidth: 0; hoverBackground: #1E9B6C; pressedBackground: #11734D");
+    }
+
+    public static void warningButton(JButton button) {
+        primaryButton(button);
+        button.setBackground(WARNING);
+        button.putClientProperty("FlatLaf.style",
+                "focusWidth: 0; hoverBackground: #D99617; pressedBackground: #966100");
+    }
+
+    public static void infoButton(JButton button) {
+        primaryButton(button);
+        button.setBackground(INFO);
+        button.putClientProperty("FlatLaf.style",
+                "focusWidth: 0; hoverBackground: #4387D6; pressedBackground: #245EA8");
+    }
+
+    private static void applySecondaryTone(JButton button) {
+        String text = button.getText() == null ? "" : button.getText();
+        if (text.contains("Xóa") || text.contains("Xoa") || text.contains("Bỏ")
+                || text.contains("Bo")) {
+            button.setForeground(new Color(0xB42335));
+            button.setBackground(new Color(0xFDE7EA));
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(0xF2B8C0)),
+                    new EmptyBorder(8, 14, 8, 14)));
+            button.putClientProperty("FlatLaf.style",
+                    "focusWidth: 0; hoverBackground: #FAD5DA; pressedBackground: #F2B8C0");
+        } else if (text.contains("Hủy") || text.contains("Huy")) {
+            button.setForeground(new Color(0x966100));
+            button.setBackground(new Color(0xFFF2D6));
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(0xF0D08A)),
+                    new EmptyBorder(8, 14, 8, 14)));
+            button.putClientProperty("FlatLaf.style",
+                    "focusWidth: 0; hoverBackground: #FFE8B0; pressedBackground: #F0D08A");
+        } else if (text.contains("Đóng") || text.contains("Dong")
+                || text.contains("Thoát") || text.contains("Thoat")) {
+            button.setForeground(INFO);
+            button.setBackground(new Color(0xEAF2FC));
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(0xC5D9F4)),
+                    new EmptyBorder(8, 14, 8, 14)));
+            button.putClientProperty("FlatLaf.style",
+                    "focusWidth: 0; hoverBackground: #DCEBFA; pressedBackground: #C5D9F4");
+        } else if (text.contains("Tìm kiếm") || text.contains("Làm mới") || text.contains("Xem")) {
+            button.setForeground(INFO);
+            button.setBackground(new Color(0xE5F0FF));
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(0xB8D3F5)),
+                    new EmptyBorder(8, 14, 8, 14)));
+        } else if (text.contains("Xác nhận") || text.contains("Tiếp tục")) {
+            button.setForeground(SUCCESS);
+            button.setBackground(new Color(0xE4F6EE));
+            button.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(0xB7E2CF)),
+                    new EmptyBorder(8, 14, 8, 14)));
+        }
+    }
+
+    private static void decorateButton(JButton button, Color iconColor) {
+        if (button.getIcon() != null || button.getText() == null) {
+            return;
+        }
+        String text = button.getText().trim();
+        String icon = null;
+        if (text.contains("Lưu")) {
+            icon = "save";
+        } else if (text.contains("Thêm")) {
+            icon = "add";
+        } else if (text.contains("Chỉnh sửa")) {
+            icon = "edit";
+        } else if (text.contains("Xóa") || text.contains("Xoa") || text.contains("Bỏ")
+                || text.contains("Bo")) {
+            icon = "trash";
+        } else if (text.contains("Hủy") || text.contains("Huy")
+                || text.contains("Đóng") || text.contains("Dong")
+                || text.contains("Thoát") || text.contains("Thoat")) {
+            icon = "close";
+        } else if (text.contains("Làm mới")) {
+            icon = "refresh";
+        } else if (text.contains("Tìm kiếm")) {
+            icon = "search";
+        } else if (text.contains("Xem")) {
+            icon = "eye";
+        } else if (text.contains("Nhập")) {
+            icon = "download";
+        } else if (text.contains("Xuất")) {
+            icon = "upload";
+        } else if (text.contains("Đăng xuất") || text.contains("Dang xuat")) {
+            icon = "logout";
+        }
+        if (icon != null) {
+            button.setIcon(new AppIcon(icon, iconColor, 15));
+            button.setIconTextGap(7);
+        }
     }
 
     public static void field(JTextField field) {
@@ -178,12 +289,90 @@ public final class UIStyle {
         table.setRowHeight(42);
         table.setIntercellSpacing(new java.awt.Dimension(0, 1));
         table.setFillsViewportHeight(true);
+        table.setDefaultRenderer(Object.class, new StatusCellRenderer());
         JTableHeader header = table.getTableHeader();
         header.setPreferredSize(new java.awt.Dimension(0, 42));
         header.setBackground(SUBTLE);
         header.setForeground(MUTED);
         header.setFont(new Font("Segoe UI", Font.BOLD, 11));
         header.setReorderingAllowed(false);
+    }
+
+    /** Applies semantic colors to status values while leaving normal cells neutral. */
+    private static final class StatusCellRenderer extends DefaultTableCellRenderer {
+        @Override
+        public Component getTableCellRendererComponent(
+                JTable table, Object value, boolean selected, boolean focused,
+                int row, int column) {
+            Component component = super.getTableCellRendererComponent(
+                    table, value, selected, focused, row, column);
+            if (component instanceof JComponent label) {
+                label.setFont(BODY_FONT);
+                label.setBorder(new EmptyBorder(0, 8, 0, 8));
+            }
+            if (selected) {
+                component.setBackground(table.getSelectionBackground());
+                component.setForeground(table.getSelectionForeground());
+                return component;
+            }
+            String status = value == null ? "" : value.toString().trim().toLowerCase();
+            if (isSuccess(status)) {
+                component.setBackground(new Color(0xE4F6EE));
+                component.setForeground(new Color(0x11734D));
+            } else if (isWarning(status)) {
+                component.setBackground(new Color(0xFFF2D6));
+                component.setForeground(new Color(0x966100));
+            } else if (isDanger(status)) {
+                component.setBackground(new Color(0xFDE7EA));
+                component.setForeground(new Color(0xB42335));
+            } else if (isInfo(status)) {
+                component.setBackground(new Color(0xE5F0FF));
+                component.setForeground(new Color(0x245EA8));
+            } else {
+                component.setBackground(table.getBackground());
+                component.setForeground(TEXT);
+            }
+            if (isSuccess(status) || isWarning(status)
+                    || isDanger(status) || isInfo(status)) {
+                component.setFont(LABEL_FONT);
+            }
+            return component;
+        }
+
+        private boolean isSuccess(String value) {
+            return switch (value) {
+                case "hoàn tất", "hoan tat", "đã xác nhận", "da xac nhan",
+                        "đã cấp phát", "da cap phat", "đang sử dụng", "dang su dung",
+                        "đang tồn", "dang ton", "đã đến", "da den" -> true;
+                default -> false;
+            };
+        }
+
+        private boolean isWarning(String value) {
+            return switch (value) {
+                case "chờ xác nhận", "cho xac nhan", "chờ thực hiện", "cho thuc hien",
+                        "chờ kết quả", "cho ket qua", "nháp", "nhap", "chưa xuất",
+                        "chua xuat", "chưa đăng ký", "chua dang ky", "sắp hết hạn",
+                        "sap het han" -> true;
+                default -> false;
+            };
+        }
+
+        private boolean isDanger(String value) {
+            return switch (value) {
+                case "đã hủy", "da huy", "hủy", "huy", "vắng mặt", "vang mat",
+                        "hết hạn", "het han", "hết hàng", "het hang", "lỗi", "loi" -> true;
+                default -> false;
+            };
+        }
+
+        private boolean isInfo(String value) {
+            return switch (value) {
+                case "đang khám", "dang kham", "đang thực hiện", "dang thuc hien",
+                        "đang xử lý", "dang xu ly", "đã ký", "da ky" -> true;
+                default -> false;
+            };
+        }
     }
 
     public static JLabel messageLabel() {
@@ -207,6 +396,52 @@ public final class UIStyle {
 
     public static void showError(Component parent, String message) {
         JOptionPane.showMessageDialog(parent, message, "Không thể thực hiện", JOptionPane.ERROR_MESSAGE);
+    }
+
+    /** Hộp thoại lựa chọn có nút hành động được phân màu theo mức độ tác động. */
+    public static int showOptionDialog(Component parent, Object message, String title,
+            int messageType, Object[] options, Object initialValue) {
+        JOptionPane pane = new JOptionPane(message, messageType, JOptionPane.DEFAULT_OPTION,
+                null, options, initialValue);
+        JDialog dialog = pane.createDialog(parent, title);
+        styleOptionButtons(pane);
+        dialog.setResizable(false);
+        dialog.pack();
+        dialog.setMinimumSize(new java.awt.Dimension(560, 190));
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
+
+        Object selected = pane.getValue();
+        if (selected == null) {
+            return JOptionPane.CLOSED_OPTION;
+        }
+        for (int i = 0; i < options.length; i++) {
+            if (selected.equals(options[i])) {
+                return i;
+            }
+        }
+        return JOptionPane.CLOSED_OPTION;
+    }
+
+    private static void styleOptionButtons(Component component) {
+        if (component instanceof JButton button) {
+            String text = button.getText() == null ? "" : button.getText();
+            if (text.contains("Hủy") || text.contains("Huy")) {
+                secondaryButton(button);
+            } else if (text.contains("Xóa") || text.contains("Xoa")
+                    || text.contains("Đăng xuất") || text.contains("Dang xuat")
+                    || text.contains("Thoát") || text.contains("Thoat")) {
+                dangerButton(button);
+            } else {
+                secondaryButton(button);
+            }
+            button.setPreferredSize(new java.awt.Dimension(Math.max(150, button.getPreferredSize().width), 42));
+        }
+        if (component instanceof java.awt.Container container) {
+            for (Component child : container.getComponents()) {
+                styleOptionButtons(child);
+            }
+        }
     }
 
     /** Hiển thị form dialog có kích thước ổn định và có thể cuộn. */

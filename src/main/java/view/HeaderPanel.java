@@ -150,7 +150,11 @@ final class HeaderPanel extends JPanel {
         menu.add(changePassword);
         menu.addSeparator();
         javax.swing.JMenuItem logout = new javax.swing.JMenuItem(
-                "Đăng xuất", new AppIcon("logout", MainFrame.MUTED, 16));
+                "Đăng xuất", new AppIcon("logout", UIStyle.DANGER, 16));
+        logout.setForeground(UIStyle.DANGER);
+        logout.setBackground(new Color(0xFDE7EA));
+        logout.setOpaque(true);
+        logout.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
         logout.addActionListener(event -> onLogout.run());
         menu.add(logout);
         menu.show(anchor, 0, anchor.getHeight());

@@ -29,7 +29,42 @@ public final class ChemicalWarehousePanel extends JPanel {
     private JPanel batchTab(){JPanel p=base();p.add(toolbar(batchSearch,"Nhập hóa chất",e->importDialog()),BorderLayout.NORTH);JTable t=new JTable(batchModel);UIStyle.table(t);t.setAutoCreateRowSorter(true);p.add(new JScrollPane(t),BorderLayout.CENTER);return p;}
     private JPanel historyTab(){JPanel p=base();p.add(toolbar(historySearch,"Xuất hóa chất",e->exportDialog()),BorderLayout.NORTH);JTable t=new JTable(historyModel);UIStyle.table(t);t.setAutoCreateRowSorter(true);p.add(new JScrollPane(t),BorderLayout.CENTER);return p;}
     private JPanel base(){JPanel p=new JPanel(new BorderLayout(0,8));p.setOpaque(false);return p;}
-    private JPanel toolbar(JTextField search,String action,java.awt.event.ActionListener listener){JPanel p=new JPanel(new BorderLayout(8,0));p.setOpaque(false);search.setPreferredSize(new Dimension(300,32));search.addActionListener(e->loadActive());p.add(search,BorderLayout.WEST);JButton find=new JButton("Tìm kiếm");find.addActionListener(e->loadActive());p.add(find,BorderLayout.CENTER);if(session.hasPermission("KHO_NHAP")||session.hasPermission("KHO_XUAT")){JButton b=new JButton(action);b.addActionListener(listener);p.add(b,BorderLayout.EAST);}return p;}
+    private JPanel toolbar(JTextField search,String action,java.awt.event.ActionListener listener){
+        JPanel p=new JPanel(new GridBagLayout());
+        p.setOpaque(false);
+        search.setPreferredSize(new Dimension(320,34));
+        UIStyle.field(search);
+        search.addActionListener(e->loadActive());
+        GridBagConstraints searchConstraints=new GridBagConstraints();
+        searchConstraints.gridx=0; searchConstraints.gridy=0; searchConstraints.weightx=1;
+        searchConstraints.fill=GridBagConstraints.HORIZONTAL;
+        searchConstraints.insets=new Insets(0,0,0,8);
+        p.add(search,searchConstraints);
+        JButton find=new JButton("Tìm kiếm");
+        find.setPreferredSize(new Dimension(112,34));
+        UIStyle.secondaryButton(find);
+        find.addActionListener(e->loadActive());
+        GridBagConstraints findConstraints=new GridBagConstraints();
+        findConstraints.gridx=1; findConstraints.gridy=0; findConstraints.weightx=0;
+        findConstraints.fill=GridBagConstraints.HORIZONTAL;
+        findConstraints.insets=new Insets(0,0,0,8);
+        p.add(find,findConstraints);
+        if(session.hasPermission("KHO_NHAP")||session.hasPermission("KHO_XUAT")){
+            JButton b=new JButton(action);
+            b.setPreferredSize(new Dimension(150,34));
+            if (action.contains("Thêm")) {
+                UIStyle.primaryButton(b);
+            } else {
+                UIStyle.secondaryButton(b);
+            }
+            b.addActionListener(listener);
+            GridBagConstraints actionConstraints=new GridBagConstraints();
+            actionConstraints.gridx=2; actionConstraints.gridy=0; actionConstraints.weightx=0;
+            actionConstraints.fill=GridBagConstraints.HORIZONTAL;
+            p.add(b,actionConstraints);
+        }
+        return p;
+    }
     private void loadStats(){worker(()->bus.stats(session),s->stats.setText("Hóa chất: "+s.chemicalCount()+"  ·  Lô: "+s.batchCount()+"  ·  Tồn: "+s.totalStock()+"  ·  Sắp hết hạn: "+s.expiringBatches()+"  ·  Hết hạn: "+s.expiredBatches()));}
     private void loadActive(){switch(tabs.getSelectedIndex()){case 0->loadChemicals();case 1->loadBatches();case 2->loadHistory();default->{}}}
     private void loadChemicals(){worker(()->bus.search(session,chemicalSearch.getText(),"",chemicalPage,SIZE),p->{chemicals=p;chemicalModel.setRowCount(0);for(Chemical c:p.rows())chemicalModel.addRow(new Object[]{c.id(),c.name(),safe(c.concentration()),safe(c.unit()),safe(c.manufacturer()),c.status()});});}

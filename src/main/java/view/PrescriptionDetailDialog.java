@@ -70,8 +70,6 @@ final class PrescriptionDetailDialog extends JDialog {
         heading.add(subtitle);
         header.add(heading, BorderLayout.WEST);
         header.add(statusBadge(detail.trangThai()), BorderLayout.EAST);
-        root.add(header, BorderLayout.NORTH);
-
         JPanel body = new JPanel(new BorderLayout(0, 12));
         body.setOpaque(false);
         JPanel summary = new JPanel(new GridLayout(0, 2, 12, 12));
@@ -125,7 +123,16 @@ final class PrescriptionDetailDialog extends JDialog {
         noteText.setForeground(MainFrame.TEXT);
         note.add(noteText, BorderLayout.CENTER);
         body.add(note, BorderLayout.SOUTH);
-        root.add(body, BorderLayout.CENTER);
+
+        JPanel scrollContent = new JPanel(new BorderLayout(0, 12));
+        scrollContent.setBackground(Color.WHITE);
+        scrollContent.add(header, BorderLayout.NORTH);
+        scrollContent.add(body, BorderLayout.CENTER);
+        JScrollPane contentScroll = new JScrollPane(scrollContent);
+        contentScroll.setBorder(BorderFactory.createEmptyBorder());
+        contentScroll.getViewport().setBackground(Color.WHITE);
+        contentScroll.getVerticalScrollBar().setUnitIncrement(16);
+        root.add(contentScroll, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);

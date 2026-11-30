@@ -75,6 +75,47 @@ public final class AppIcon implements Icon {
                 g.drawLine(10, 5, 10, 15);
                 g.drawLine(5, 10, 15, 10);
                 break;
+            case "save":
+                g.drawRoundRect(3, 2, 14, 16, 2, 2);
+                g.drawRoundRect(6, 3, 8, 5, 1, 1);
+                g.drawRoundRect(6, 11, 8, 5, 1, 1);
+                break;
+            case "edit":
+                g.drawLine(4, 16, 5, 12);
+                g.drawLine(5, 12, 14, 3);
+                g.drawLine(14, 3, 17, 6);
+                g.drawLine(17, 6, 8, 15);
+                g.drawLine(8, 15, 4, 16);
+                break;
+            case "trash":
+                g.drawRoundRect(5, 6, 10, 12, 2, 2);
+                g.drawLine(3, 6, 17, 6);
+                g.drawLine(8, 3, 12, 3);
+                g.drawLine(7, 9, 7, 15);
+                g.drawLine(10, 9, 10, 15);
+                g.drawLine(13, 9, 13, 15);
+                break;
+            case "close":
+                g.drawLine(5, 5, 15, 15);
+                g.drawLine(15, 5, 5, 15);
+                break;
+            case "refresh":
+                g.drawArc(3, 3, 14, 14, 35, 270);
+                g.drawLine(16, 3, 17, 8);
+                g.drawLine(16, 3, 11, 4);
+                break;
+            case "download":
+                g.drawLine(10, 2, 10, 13);
+                g.drawLine(6, 9, 10, 13);
+                g.drawLine(14, 9, 10, 13);
+                g.drawLine(4, 17, 16, 17);
+                break;
+            case "upload":
+                g.drawLine(10, 18, 10, 7);
+                g.drawLine(6, 11, 10, 7);
+                g.drawLine(14, 11, 10, 7);
+                g.drawLine(4, 3, 16, 3);
+                break;
             case "clipboard":
                 g.drawRoundRect(4, 3, 12, 15, 2, 2);
                 g.drawRoundRect(7, 2, 6, 4, 1, 1);

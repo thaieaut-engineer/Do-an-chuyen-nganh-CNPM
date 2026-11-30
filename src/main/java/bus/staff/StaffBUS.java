@@ -15,6 +15,9 @@ public final class StaffBUS {
 
     public List<Staff> find(AuthenticatedSession s, String q, boolean doctors) {
         access(s);
+        if (doctors) {
+            run(() -> { dao.syncDoctorLinks(); return null; });
+        }
         return run(() -> dao.find(q, doctors));
     }
 

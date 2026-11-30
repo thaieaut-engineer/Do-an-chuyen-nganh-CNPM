@@ -417,13 +417,11 @@ public class MainFrame extends JFrame {
         if (logoutStarted) {
             return;
         }
-        int choice = JOptionPane.showOptionDialog(
+        int choice = UIStyle.showOptionDialog(
                 this,
                 "Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?",
                 "Xác nhận đăng xuất",
-                JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE,
-                null,
                 new Object[]{"Hủy", "Đăng xuất"},
                 "Hủy");
         if (choice != 1) {
@@ -437,13 +435,11 @@ public class MainFrame extends JFrame {
         if (logoutStarted) {
             return;
         }
-        int choice = JOptionPane.showOptionDialog(
+        int choice = UIStyle.showOptionDialog(
                 this,
                 "Bạn muốn đăng xuất để quay lại màn hình đăng nhập hay thoát hẳn chương trình?",
                 "Đóng chương trình",
-                JOptionPane.DEFAULT_OPTION,
                 JOptionPane.QUESTION_MESSAGE,
-                null,
                 new Object[]{"Hủy", "Đăng xuất", "Thoát chương trình"},
                 "Hủy");
         if (choice == 1) {

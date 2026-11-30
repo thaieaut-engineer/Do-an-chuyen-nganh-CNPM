@@ -71,8 +71,8 @@ final class PatientDialog extends JDialog {
 
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         setContentPane(createContent());
-        setMinimumSize(new Dimension(560, 560));
-        setSize(600, 610);
+        setMinimumSize(new Dimension(540, mode == Mode.DETAILS ? 560 : 500));
+        setSize(600, mode == Mode.DETAILS ? 600 : 525);
         setLocationRelativeTo(owner);
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
@@ -97,12 +97,15 @@ final class PatientDialog extends JDialog {
     }
 
     private JPanel createContent() {
-        JPanel root = new JPanel(new BorderLayout(0, 14));
-        root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(22, 26, 18, 26));
+        JPanel root = new JPanel(new BorderLayout(0, 12));
+        root.setBackground(new Color(248, 250, 252));
+        root.setBorder(new EmptyBorder(16, 20, 14, 20));
 
         JPanel form = new JPanel(new GridBagLayout());
-        form.setOpaque(false);
+        form.setBackground(Color.WHITE);
+        form.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UIStyle.BORDER),
+                new EmptyBorder(10, 14, 10, 14)));
         int row = 0;
         if (mode != Mode.CREATE) {
             addRow(form, row++, "Mã bệnh nhân", readOnlyField(patient.maBenhNhan()));
@@ -135,8 +138,9 @@ final class PatientDialog extends JDialog {
 
         message.setForeground(new Color(190, 62, 62));
         message.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        JPanel footer = new JPanel(new BorderLayout());
+        JPanel footer = new JPanel(new BorderLayout(12, 0));
         footer.setOpaque(false);
+        footer.setBorder(new EmptyBorder(2, 2, 0, 2));
         footer.add(message, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
@@ -161,26 +165,26 @@ final class PatientDialog extends JDialog {
     private void addRow(JPanel form, int row, String labelText, java.awt.Component field) {
         JLabel label = new JLabel(labelText);
         label.setForeground(MainFrame.TEXT);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 13));
         GridBagConstraints labelConstraints = new GridBagConstraints();
         labelConstraints.gridx = 0;
         labelConstraints.gridy = row;
         labelConstraints.anchor = GridBagConstraints.WEST;
-        labelConstraints.insets = new Insets(6, 0, 6, 14);
+        labelConstraints.insets = new Insets(5, 0, 5, 16);
         form.add(label, labelConstraints);
 
         if (field instanceof JTextField textField) {
             textField.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-            textField.setPreferredSize(new Dimension(0, 36));
+            textField.setPreferredSize(new Dimension(0, 34));
         } else if (field instanceof JComboBox<?> comboBox) {
-            comboBox.setPreferredSize(new Dimension(0, 36));
+            comboBox.setPreferredSize(new Dimension(0, 34));
         }
         GridBagConstraints fieldConstraints = new GridBagConstraints();
         fieldConstraints.gridx = 1;
         fieldConstraints.gridy = row;
         fieldConstraints.weightx = 1;
         fieldConstraints.fill = GridBagConstraints.HORIZONTAL;
-        fieldConstraints.insets = new Insets(6, 0, 6, 0);
+        fieldConstraints.insets = new Insets(5, 0, 5, 0);
         form.add(field, fieldConstraints);
     }
 

@@ -20,6 +20,7 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
@@ -27,6 +28,7 @@ import javax.swing.border.EmptyBorder;
 import model.auth.AuthenticatedSession;
 import model.warehouse.WarehouseModels.Medicine;
 import model.warehouse.WarehouseModels.MedicineDraft;
+import view.component.UIStyle;
 
 final class MedicineDialog extends JDialog {
     private static final Logger LOGGER =
@@ -45,7 +47,7 @@ final class MedicineDialog extends JDialog {
     private final JTextField routeField = new JTextField();
     private final JTextField manufacturerField = new JTextField();
     private final JTextField countryField = new JTextField();
-    private final JTextArea descriptionField = new JTextArea(3, 32);
+    private final JTextArea descriptionField = new JTextArea(5, 32);
     private final JComboBox<Choice> statusCombo = new JComboBox<>();
     private final JButton saveButton = new JButton("Lưu thuốc");
     private final JLabel message = new JLabel(" ");
@@ -76,10 +78,13 @@ final class MedicineDialog extends JDialog {
 
     private JPanel createContent() {
         JPanel root = new JPanel(new BorderLayout(0, 12));
-        root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(15, 18, 14, 18));
+        root.setBackground(new Color(0xF6F8FA));
+        root.setBorder(new EmptyBorder(16, 20, 14, 20));
         JPanel form = new JPanel(new GridBagLayout());
-        form.setOpaque(false);
+        form.setBackground(Color.WHITE);
+        form.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(12, 14, 12, 14)));
         addField(form, 0, "Mã thuốc *", idField);
         addField(form, 1, "Tên thuốc *", nameField);
         addField(form, 2, "Hoạt chất", ingredientField);
@@ -96,9 +101,20 @@ final class MedicineDialog extends JDialog {
         descriptionField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
                 new EmptyBorder(5, 7, 5, 7)));
+        for (JTextField field : new JTextField[]{idField, nameField, ingredientField,
+                strengthField, formField, unitField, routeField, manufacturerField, countryField}) {
+            UIStyle.field(field);
+        }
+        UIStyle.comboBox(statusCombo);
+        UIStyle.textArea(descriptionField);
         addField(form, 10, "Mô tả", descriptionField);
         idField.setEnabled(existing == null);
-        root.add(form, BorderLayout.CENTER);
+        JScrollPane formScroll = new JScrollPane(form);
+        formScroll.setBorder(BorderFactory.createEmptyBorder());
+        formScroll.setOpaque(false);
+        formScroll.getViewport().setOpaque(false);
+        formScroll.getVerticalScrollBar().setUnitIncrement(14);
+        root.add(formScroll, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new BorderLayout(8, 0));
         footer.setOpaque(false);
@@ -107,11 +123,9 @@ final class MedicineDialog extends JDialog {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
         JButton cancel = new JButton("Hủy");
+        UIStyle.secondaryButton(cancel);
         cancel.addActionListener(event -> dispose());
-        saveButton.setForeground(Color.WHITE);
-        saveButton.setBackground(MainFrame.BLUE);
-        saveButton.setOpaque(true);
-        saveButton.setBorderPainted(false);
+        UIStyle.primaryButton(saveButton);
         saveButton.addActionListener(event -> save());
         actions.add(cancel);
         actions.add(saveButton);
@@ -134,7 +148,9 @@ final class MedicineDialog extends JDialog {
         c.fill = GridBagConstraints.HORIZONTAL;
         if (field instanceof JTextArea area) {
             javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(area);
-            scroll.setPreferredSize(new Dimension(0, 64));
+            scroll.setPreferredSize(new Dimension(0, 112));
+            scroll.setMinimumSize(new Dimension(0, 112));
+            scroll.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
             panel.add(scroll, c);
         } else {
             field.setPreferredSize(new Dimension(0, 34));
