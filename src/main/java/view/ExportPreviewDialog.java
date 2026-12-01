@@ -58,7 +58,7 @@ final class ExportPreviewDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(760, 420));
         setSize(980, 600);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent() {

@@ -29,7 +29,7 @@ final class WarehouseReceiptDialog extends JDialog {
         setContentPane(createContent(detail));
         setMinimumSize(new Dimension(720, 400));
         setSize(980, 600);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent(ReceiptDetail detail) {

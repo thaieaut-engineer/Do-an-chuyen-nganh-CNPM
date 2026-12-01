@@ -86,7 +86,7 @@ final class AppointmentDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(560, 560));
         setSize(620, 620);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
         appointmentDate.setEditor(new JSpinner.DateEditor(appointmentDate, "dd/MM/yyyy"));
         Date today = Date.from(LocalDate.now()
                 .atStartOfDay(ZoneId.systemDefault()).toInstant());

@@ -73,7 +73,7 @@ final class MedicineDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(560, 500));
         setSize(650, 650);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent() {

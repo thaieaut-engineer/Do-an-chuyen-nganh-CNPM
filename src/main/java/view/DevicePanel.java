@@ -3,14 +3,20 @@ package view;
 import bus.device.DeviceBUS;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.GridLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import java.awt.Window;
 import java.time.LocalDate;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -18,6 +24,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
+import javax.swing.SwingUtilities;
 import javax.swing.table.DefaultTableModel;
 import model.auth.AuthenticatedSession;
 import model.device.DeviceModels.Device;
@@ -26,6 +33,10 @@ import model.device.DeviceModels.TypeOption;
 import view.component.UIStyle;
 
 final class DevicePanel extends JPanel {
+    private record StatusOption(String code, String label) {
+        @Override public String toString() { return label; }
+    }
+
     private final AuthenticatedSession session;
     private final DeviceBUS bus;
     private final JTextField search = new JTextField();
@@ -79,37 +90,97 @@ final class DevicePanel extends JPanel {
     private void open(Device existing) {
         try {
             List<TypeOption> types = bus.types(session);
-            JTextField id = new JTextField(existing == null ? "" : existing.id()); id.setEditable(existing == null); UIStyle.field(id);
-            JTextField name = new JTextField(existing == null ? "" : existing.name()); UIStyle.field(name);
-            JTextField modelField = new JTextField(existing == null ? "" : safe(existing.model())); UIStyle.field(modelField);
-            JTextField serial = new JTextField(existing == null ? "" : safe(existing.serial())); UIStyle.field(serial);
-            JTextField manufacturer = new JTextField(existing == null ? "" : safe(existing.manufacturer())); UIStyle.field(manufacturer);
-            JTextField location = new JTextField(existing == null ? "" : safe(existing.location())); UIStyle.field(location);
-            JTextField purchase = new JTextField(existing == null || existing.purchaseDate() == null ? "" : existing.purchaseDate().toString()); UIStyle.field(purchase);
-            JTextField inUse = new JTextField(existing == null || existing.inUseDate() == null ? "" : existing.inUseDate().toString()); UIStyle.field(inUse);
-            JComboBox<TypeOption> type = new JComboBox<>(types.toArray(TypeOption[]::new));
-            JComboBox<String> state = new JComboBox<>(new String[]{"Tot","DangSuDung","CanBaoTri","DangSuaChua","NgungSuDung","ThanhLy"});
-            if (existing != null) { selectType(type, existing.typeId()); state.setSelectedItem(existing.status()); }
-            JPanel form = new JPanel(new GridLayout(0, 2, 8, 8)); form.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
-            form.add(new JLabel("Mã thiết bị")); form.add(id); form.add(new JLabel("Tên thiết bị")); form.add(name); form.add(new JLabel("Loại thiết bị")); form.add(type); form.add(new JLabel("Model")); form.add(modelField); form.add(new JLabel("Serial")); form.add(serial); form.add(new JLabel("Hãng sản xuất")); form.add(manufacturer); form.add(new JLabel("Ngày mua (yyyy-MM-dd)")); form.add(purchase); form.add(new JLabel("Ngày sử dụng (yyyy-MM-dd)")); form.add(inUse); form.add(new JLabel("Vị trí")); form.add(location); form.add(new JLabel("Tình trạng")); form.add(state);
-            int result = JOptionPane.showConfirmDialog(this, form, existing == null ? "Thêm thiết bị" : "Chỉnh sửa thiết bị", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-            if (result != JOptionPane.OK_OPTION) return;
-            TypeOption selectedType = (TypeOption) type.getSelectedItem();
-            bus.save(session, new DeviceDraft(id.getText(), name.getText(), selectedType == null ? null : selectedType.id(), modelField.getText(), serial.getText(), manufacturer.getText(), parseDate(purchase.getText()), parseDate(inUse.getText()), location.getText(), (String) state.getSelectedItem()));
-            UIStyle.showSuccess(this, "Đã lưu thông tin thiết bị."); load();
+            JTextField id = field(existing == null ? "" : existing.id()); id.setEditable(existing == null);
+            JTextField name = field(existing == null ? "" : existing.name());
+            JTextField modelField = field(existing == null ? "" : safe(existing.model()));
+            JTextField serial = field(existing == null ? "" : safe(existing.serial()));
+            JTextField manufacturer = field(existing == null ? "" : safe(existing.manufacturer()));
+            JTextField purchase = field(existing == null || existing.purchaseDate() == null ? "" : existing.purchaseDate().toString());
+            JTextField inUse = field(existing == null || existing.inUseDate() == null ? "" : existing.inUseDate().toString());
+            JTextField location = field(existing == null ? "" : safe(existing.location()));
+            JComboBox<TypeOption> type = new JComboBox<>(types.toArray(TypeOption[]::new)); UIStyle.comboBox(type);
+            JComboBox<StatusOption> state = new JComboBox<>(statuses()); UIStyle.comboBox(state);
+            if (existing != null) { selectType(type, existing.typeId()); selectStatus(state, existing.status()); }
+
+            JPanel form = new JPanel(new GridBagLayout());
+            form.setBackground(Color.WHITE);
+            form.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(MainFrame.BORDER),
+                    BorderFactory.createEmptyBorder(16, 18, 18, 18)));
+            int row = 0;
+            row = section(form, row, "Thông tin nhận diện");
+            addField(form, row++, "Mã thiết bị", id, true);
+            addField(form, row++, "Tên thiết bị", name, true);
+            addField(form, row++, "Loại thiết bị", type, true);
+            addField(form, row++, "Model", modelField, false);
+            addField(form, row++, "Serial", serial, false);
+            addField(form, row++, "Hãng sản xuất", manufacturer, false);
+            row = section(form, row, "Mua sắm và vận hành");
+            addField(form, row++, "Ngày mua", purchase, false, "Định dạng: yyyy-MM-dd");
+            addField(form, row++, "Ngày đưa vào sử dụng", inUse, false, "Định dạng: yyyy-MM-dd");
+            addField(form, row++, "Vị trí", location, false);
+            addField(form, row++, "Tình trạng", state, true);
+
+            Window owner = SwingUtilities.getWindowAncestor(this);
+            JDialog dialog = new JDialog(owner, existing == null ? "Thêm thiết bị" : "Chỉnh sửa thiết bị", Dialog.ModalityType.APPLICATION_MODAL);
+            JPanel root = new JPanel(new BorderLayout(0, 12));
+            root.setBackground(MainFrame.PAGE);
+            root.setBorder(BorderFactory.createEmptyBorder(16, 18, 14, 18));
+            JLabel heading = new JLabel(existing == null ? "Thêm thiết bị mới" : "Cập nhật thông tin thiết bị");
+            heading.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 20));
+            heading.setForeground(MainFrame.TEXT);
+            JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false); top.add(heading, BorderLayout.WEST);
+            JScrollPane scroll = new JScrollPane(form);
+            scroll.setBorder(null); scroll.getViewport().setBackground(Color.WHITE); scroll.getVerticalScrollBar().setUnitIncrement(14);
+            JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0)); footer.setOpaque(false);
+            JButton cancel = new JButton("Hủy"); UIStyle.secondaryButton(cancel); cancel.addActionListener(e -> dialog.dispose());
+            JButton save = new JButton(existing == null ? "Thêm thiết bị" : "Lưu thay đổi"); UIStyle.primaryButton(save);
+            save.addActionListener(e -> {
+                try {
+                    TypeOption selectedType = (TypeOption) type.getSelectedItem();
+                    StatusOption selectedStatus = (StatusOption) state.getSelectedItem();
+                    if (selectedType == null || selectedStatus == null) throw new IllegalArgumentException("Vui lòng chọn loại thiết bị và tình trạng.");
+                    bus.save(session, new DeviceDraft(id.getText().trim(), name.getText().trim(), selectedType.id(), modelField.getText().trim(), serial.getText().trim(), manufacturer.getText().trim(), parseDate(purchase.getText()), parseDate(inUse.getText()), location.getText().trim(), selectedStatus.code()));
+                    dialog.dispose(); UIStyle.showSuccess(this, "Đã lưu thông tin thiết bị."); load();
+                } catch (Exception ex) { UIStyle.showError(this, message(ex)); }
+            });
+            footer.add(cancel); footer.add(save);
+            root.add(top, BorderLayout.NORTH); root.add(scroll, BorderLayout.CENTER); root.add(footer, BorderLayout.SOUTH);
+            dialog.setContentPane(root); dialog.setMinimumSize(new Dimension(650, 520)); dialog.setSize(720, 650); dialog.setLocationRelativeTo(null); dialog.getRootPane().setDefaultButton(save); dialog.setVisible(true);
         } catch (Exception e) { UIStyle.showError(this, message(e)); }
     }
 
+    private static JTextField field(String value) { JTextField field = new JTextField(value); UIStyle.field(field); return field; }
+
+    private static int section(JPanel panel, int row, String title) {
+        JLabel label = new JLabel(title); label.setFont(new java.awt.Font("Segoe UI", java.awt.Font.BOLD, 14)); label.setForeground(UIStyle.PRIMARY_DARK);
+        GridBagConstraints c = base(row); c.gridx = 0; c.gridwidth = 2; c.insets = new Insets(row == 0 ? 0 : 18, 0, 8, 0); panel.add(label, c); return row + 1;
+    }
+
+    private static void addField(JPanel panel, int row, String label, Component component, boolean required) { addField(panel, row, label + (required ? " *" : ""), component, false, null); }
+    private static void addField(JPanel panel, int row, String label, Component component, boolean required, String hint) {
+        GridBagConstraints lc = base(row); lc.gridx = 0; lc.weightx = 0; lc.fill = GridBagConstraints.NONE; lc.anchor = GridBagConstraints.NORTHWEST; lc.insets = new Insets(5, 0, 5, 18);
+        JLabel text = new JLabel(label); text.setForeground(MainFrame.TEXT); panel.add(text, lc);
+        JPanel value = new JPanel(new BorderLayout(0, 3)); value.setOpaque(false); value.add(component, BorderLayout.CENTER);
+        if (hint != null) { JLabel help = new JLabel(hint); help.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11)); help.setForeground(MainFrame.MUTED); value.add(help, BorderLayout.SOUTH); }
+        GridBagConstraints vc = base(row); vc.gridx = 1; vc.weightx = 1; vc.fill = GridBagConstraints.HORIZONTAL; vc.anchor = GridBagConstraints.NORTHWEST; vc.insets = new Insets(2, 0, 5, 0); panel.add(value, vc);
+    }
+
+    private static GridBagConstraints base(int row) { GridBagConstraints c = new GridBagConstraints(); c.gridy = row; c.weighty = 0; return c; }
+
     private void changeStatus() {
         Device d = selected(); if (d == null) return;
-        String[] values = {"Tot","DangSuDung","CanBaoTri","DangSuaChua","NgungSuDung","ThanhLy"};
-        String next = (String) JOptionPane.showInputDialog(this, "Chọn tình trạng mới:", "Cập nhật tình trạng", JOptionPane.PLAIN_MESSAGE, null, values, d.status());
-        if (next != null) try { bus.updateStatus(session, d.id(), next); load(); } catch (Exception e) { UIStyle.showError(this, message(e)); }
+        StatusOption[] values = statuses();
+        StatusOption selected = null; for (StatusOption value : values) if (value.code().equals(d.status())) selected = value;
+        StatusOption next = (StatusOption) JOptionPane.showInputDialog(this, "Chọn tình trạng mới:", "Cập nhật tình trạng", JOptionPane.PLAIN_MESSAGE, null, values, selected);
+        if (next != null) try { bus.updateStatus(session, d.id(), next.code()); load(); } catch (Exception e) { UIStyle.showError(this, message(e)); }
     }
 
     private Device selected() { int row = table.getSelectedRow(); return row < 0 ? null : (Device) model.getValueAt(table.convertRowIndexToModel(row), 7); }
     private void updateActions() { boolean enabled = selected() != null; edit.setEnabled(enabled); status.setEnabled(enabled); }
     private static void selectType(JComboBox<TypeOption> box, String id) { for (int i=0;i<box.getItemCount();i++) if (id != null && id.equals(box.getItemAt(i).id())) { box.setSelectedIndex(i); return; } }
+    private static void selectStatus(JComboBox<StatusOption> box, String code) { for (int i=0;i<box.getItemCount();i++) if (code != null && code.equals(box.getItemAt(i).code())) { box.setSelectedIndex(i); return; } }
+    private static StatusOption[] statuses() { return new StatusOption[]{new StatusOption("Tot", "Tốt"), new StatusOption("DangSuDung", "Đang sử dụng"), new StatusOption("CanBaoTri", "Cần bảo trì"), new StatusOption("DangSuaChua", "Đang sửa chữa"), new StatusOption("NgungSuDung", "Ngừng sử dụng"), new StatusOption("ThanhLy", "Thanh lý")}; }
     private static LocalDate parseDate(String value) { return value == null || value.isBlank() ? null : LocalDate.parse(value.trim()); }
     private static String safe(String value) { return value == null ? "" : value; }
     private static String statusText(String value) { return switch (value == null ? "" : value) { case "Tot" -> "Tốt"; case "DangSuDung" -> "Đang sử dụng"; case "CanBaoTri" -> "Cần bảo trì"; case "DangSuaChua" -> "Đang sửa chữa"; case "NgungSuDung" -> "Ngừng sử dụng"; case "ThanhLy" -> "Thanh lý"; default -> value; }; }

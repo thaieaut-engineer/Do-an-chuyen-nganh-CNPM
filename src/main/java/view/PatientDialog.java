@@ -73,7 +73,7 @@ final class PatientDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(540, mode == Mode.DETAILS ? 560 : 500));
         setSize(600, mode == Mode.DETAILS ? 600 : 525);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowClosing(java.awt.event.WindowEvent event) {

@@ -66,7 +66,7 @@ final class ServiceOrderVisitDialog extends JDialog {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setMinimumSize(new Dimension(760, 420));
         setSize(900, 520);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent(long visitId) {

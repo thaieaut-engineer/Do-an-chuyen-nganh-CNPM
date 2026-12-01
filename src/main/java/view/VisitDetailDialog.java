@@ -31,7 +31,7 @@ final class VisitDetailDialog extends JDialog {
         setContentPane(createContent(visit, canViewMedicalRecord, onShowServiceOrders, onAdvance));
         setMinimumSize(new Dimension(760, 540));
         setSize(860, 650);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent(VisitDetail visit, boolean canViewMedicalRecord,

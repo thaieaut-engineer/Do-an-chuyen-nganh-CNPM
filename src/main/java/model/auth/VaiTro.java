@@ -4,6 +4,7 @@ public final class VaiTro {
     private String maVaiTro;
     private String tenVaiTro;
     private String trangThai;
+    private String moTa;
 
     public VaiTro() {
     }
@@ -12,6 +13,11 @@ public final class VaiTro {
         this.maVaiTro = maVaiTro;
         this.tenVaiTro = tenVaiTro;
         this.trangThai = trangThai;
+    }
+
+    public VaiTro(String maVaiTro, String tenVaiTro, String trangThai, String moTa) {
+        this(maVaiTro, tenVaiTro, trangThai);
+        this.moTa = moTa;
     }
 
     public String getMaVaiTro() {
@@ -36,5 +42,13 @@ public final class VaiTro {
 
     public void setTrangThai(String trangThai) {
         this.trangThai = trangThai;
+    }
+
+    public String getMoTa() {
+        return moTa;
+    }
+
+    public void setMoTa(String moTa) {
+        this.moTa = moTa;
     }
 }

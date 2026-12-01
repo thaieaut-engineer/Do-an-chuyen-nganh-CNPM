@@ -1,6 +1,7 @@
 package model.admin;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public final class AdminCrudModels {
     private AdminCrudModels() { }
@@ -11,7 +12,7 @@ public final class AdminCrudModels {
             java.math.BigDecimal score, String comment) { }
     public record Config(String id, String value, String type, String description) { }
     public record Notification(long id, String employeeId, String patientId, String title,
-            String content, String type, String status, String channel) { }
+            String content, String type, String status, String channel, LocalDateTime sentAt) { }
     public record NotificationDraft(Long id, String employeeId, String patientId, String title,
             String content, String type, String status, String channel) { }
 }

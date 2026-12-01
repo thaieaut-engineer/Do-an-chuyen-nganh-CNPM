@@ -25,6 +25,7 @@ import javax.swing.ImageIcon;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
+import javax.swing.Timer;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import java.util.Arrays;
@@ -326,15 +327,72 @@ public final class LoginFrame extends JFrame {
     }
 
     private static final class WelcomePanel extends JPanel {
-        private final ImageIcon background;
+        private final ImageIcon[] backgrounds;
+        private final Timer slideTimer;
+        private final Timer fadeTimer;
+        private int currentImage;
+        private int nextImage;
+        private float fadeProgress;
 
         private WelcomePanel() {
             setOpaque(false);
-            URL imageUrl = LoginFrame.class.getResource("/images/thucuc.jpeg");
+            URL imageUrl = LoginFrame.class.getResource("/images/login.jpg");
             if (imageUrl == null) {
                 throw new IllegalStateException("Không tìm thấy ảnh nền /images/thucuc.jpeg.");
             }
-            background = new ImageIcon(imageUrl);
+            backgrounds = new ImageIcon[] {
+                new ImageIcon(imageUrl),
+                loadImage("/images/login2.jpg")
+            };
+            slideTimer = new Timer(2000, event -> beginTransition());
+            fadeTimer = new Timer(40, event -> advanceTransition());
+        }
+
+        private ImageIcon loadImage(String resource) {
+            URL imageUrl = LoginFrame.class.getResource(resource);
+            if (imageUrl == null) {
+                throw new IllegalStateException("KhÃ´ng tÃ¬m tháº¥y áº£nh ná»n " + resource + ".");
+            }
+            return new ImageIcon(imageUrl);
+        }
+
+        private void beginTransition() {
+            if (fadeTimer.isRunning()) {
+                return;
+            }
+            nextImage = (currentImage + 1) % backgrounds.length;
+            fadeProgress = 0f;
+            fadeTimer.start();
+        }
+
+        private void advanceTransition() {
+            fadeProgress = Math.min(1f, fadeProgress + 0.08f);
+            repaint();
+            if (fadeProgress >= 1f) {
+                currentImage = nextImage;
+                fadeProgress = 0f;
+                fadeTimer.stop();
+                repaint();
+            }
+        }
+
+        @Override
+        public void addNotify() {
+            super.addNotify();
+            if (slideTimer != null) {
+                slideTimer.start();
+            }
+        }
+
+        @Override
+        public void removeNotify() {
+            if (slideTimer != null) {
+                slideTimer.stop();
+            }
+            if (fadeTimer != null) {
+                fadeTimer.stop();
+            }
+            super.removeNotify();
         }
 
         @Override
@@ -345,11 +403,6 @@ public final class LoginFrame extends JFrame {
             if (panelWidth <= 0 || panelHeight <= 0) {
                 return;
             }
-            double scale = Math.max(
-                    (double) panelWidth / 900,
-                    (double) panelHeight / 700);
-            int width = (int) Math.ceil(900 * scale);
-            int height = (int) Math.ceil(700 * scale);
             Graphics2D g2 = (Graphics2D) graphics.create();
             Path2D rightRoundedClip = new Path2D.Float();
             rightRoundedClip.moveTo(0, 0);
@@ -364,7 +417,10 @@ public final class LoginFrame extends JFrame {
             g2.setRenderingHint(
                     RenderingHints.KEY_INTERPOLATION,
                     RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g2.drawImage(background.getImage(), 0, 0, width, height, this);
+            drawCover(g2, backgrounds[currentImage].getImage(), panelWidth, panelHeight, 1f);
+            if (fadeTimer.isRunning()) {
+                drawCover(g2, backgrounds[nextImage].getImage(), panelWidth, panelHeight, fadeProgress);
+            }
 
             java.awt.GradientPaint overlay = new java.awt.GradientPaint(
                     0, panelHeight * 0.48f, new Color(20, 42, 91, 0),
@@ -383,6 +439,24 @@ public final class LoginFrame extends JFrame {
             g2.setColor(new Color(240, 246, 255));
             g2.drawString("Hệ thống quản lý phòng khám Thu Cúc", left, bottom - 14);
             g2.dispose();
+        }
+
+        private void drawCover(Graphics2D graphics, java.awt.Image image,
+                int panelWidth, int panelHeight, float alpha) {
+            int imageWidth = image.getWidth(this);
+            int imageHeight = image.getHeight(this);
+            double scale = Math.max(
+                    (double) panelWidth / imageWidth,
+                    (double) panelHeight / imageHeight);
+            int width = (int) Math.ceil(imageWidth * scale);
+            int height = (int) Math.ceil(imageHeight * scale);
+            int x = (panelWidth - width) / 2;
+            int y = (panelHeight - height) / 2;
+            Graphics2D layer = (Graphics2D) graphics.create();
+            layer.setComposite(java.awt.AlphaComposite.getInstance(
+                    java.awt.AlphaComposite.SRC_OVER, alpha));
+            layer.drawImage(image, x, y, width, height, this);
+            layer.dispose();
         }
     }
 }

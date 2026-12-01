@@ -45,7 +45,7 @@ final class PrescriptionDetailDialog extends JDialog {
         setContentPane(createContent(detail, onEdit, onCancel));
         setMinimumSize(new Dimension(760, 520));
         setSize(900, 620);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent(PrescriptionDetail detail,

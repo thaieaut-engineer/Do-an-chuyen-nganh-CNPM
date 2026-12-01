@@ -18,7 +18,12 @@ public final class DeviceModels {
             String location,
             String status) { }
 
-    public record TypeOption(String id, String name) { }
+    public record TypeOption(String id, String name) {
+        @Override
+        public String toString() {
+            return name == null ? "" : name;
+        }
+    }
 
     public record DeviceDraft(
             String id,

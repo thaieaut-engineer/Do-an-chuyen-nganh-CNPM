@@ -3,6 +3,7 @@ package bus.admin;
 import bus.auth.AuthorizationBUS;
 import dao.admin.AdminCrudDAO;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import model.admin.AdminCrudModels.*;
 import model.auth.AuthenticatedSession;
@@ -22,7 +23,7 @@ public final class AdminCrudBUS {
     }
     public void deleteEvaluation(AuthenticatedSession s, long id) { access(s, "Đánh giá nhân viên", "NHANSU_SUA"); if (id <= 0) throw new AdminException("Mã đánh giá không hợp lệ."); dao.deleteEvaluation(id); }
     public List<Config> configs(AuthenticatedSession s, String q) { access(s, "Cấu hình hệ thống", "CAUHINH_QUANLY"); return dao.configs(normalize(q)); }
-    public void saveConfig(AuthenticatedSession s, Config d) { access(s, "Cấu hình hệ thống", "CAUHINH_QUANLY"); if (d == null || blank(d.id())) throw new AdminException("Mã cấu hình là bắt buộc."); check(d.id(), 80, "Mã cấu hình"); check(d.type(), 30, "Kiểu dữ liệu"); check(d.description(), 255, "Mô tả"); dao.saveConfig(new Config(d.id().trim(), d.value(), d.type(), d.description()), s.getAccountId()); }
+    public void saveConfig(AuthenticatedSession s, Config d) { access(s, "Cấu hình hệ thống", "CAUHINH_QUANLY"); if (d == null || blank(d.id())) throw new AdminException("Mã cấu hình là bắt buộc."); if (blank(d.value())) throw new AdminException("Giá trị cấu hình là bắt buộc."); check(d.id(), 80, "Mã cấu hình"); check(d.type(), 30, "Kiểu dữ liệu"); check(d.description(), 255, "Mô tả"); String type = d.type().trim().toUpperCase(Locale.ROOT); if (!Set.of("STRING", "INTEGER", "DECIMAL", "BOOLEAN", "DATE").contains(type)) throw new AdminException("Kiểu dữ liệu không được hỗ trợ."); validateConfigValue(d.value().trim(), type); dao.saveConfig(new Config(d.id().trim(), d.value().trim(), type, d.description() == null ? "" : d.description().trim()), s.getAccountId()); }
     public void deleteConfig(AuthenticatedSession s, String id) { access(s, "Cấu hình hệ thống", "CAUHINH_QUANLY"); if (blank(id)) throw new AdminException("Mã cấu hình không hợp lệ."); dao.deleteConfig(id.trim()); }
     public List<Notification> notifications(AuthenticatedSession s, String q) { access(s, "Thông báo", "TAIKHOAN_QUANLY"); return dao.notifications(normalize(q)); }
     public void saveNotification(AuthenticatedSession s, NotificationDraft d) {
@@ -36,6 +37,7 @@ public final class AdminCrudBUS {
     private void access(AuthenticatedSession s, String page, String permission) { try { authorization.requirePageAccess(s, page); authorization.requirePermission(s, permission); } catch (SecurityException e) { throw new AdminException(e.getMessage(), e); } }
     private static void check(String value, int max, String label) { if (value != null && value.length() > max) throw new AdminException(label + " vượt quá giới hạn " + max + " ký tự."); }
     private static boolean blank(String value) { return value == null || value.isBlank(); }
+    private static void validateConfigValue(String value, String type) { try { switch (type) { case "INTEGER" -> Integer.parseInt(value); case "DECIMAL" -> new java.math.BigDecimal(value); case "BOOLEAN" -> { if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) throw new NumberFormatException(); } case "DATE" -> java.time.LocalDate.parse(value); default -> { } } } catch (Exception e) { throw new AdminException("Giá trị không đúng với kiểu dữ liệu " + type + "."); } }
     private static String empty(String value) { return blank(value) ? null : value.trim(); }
     private static String normalize(String value) { return value == null ? "" : value.trim(); }
 }

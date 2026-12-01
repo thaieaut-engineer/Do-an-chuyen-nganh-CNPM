@@ -32,7 +32,7 @@ final class BatchDetailDialog extends JDialog {
         setContentPane(createContent(detail));
         setMinimumSize(new Dimension(760, 420));
         setSize(1040, 650);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent(BatchDetail detail) {

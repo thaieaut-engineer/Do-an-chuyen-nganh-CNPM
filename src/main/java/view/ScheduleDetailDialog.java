@@ -22,7 +22,7 @@ final class ScheduleDetailDialog extends JDialog {
         setContentPane(createContent(assignment, onCancel));
         setMinimumSize(new Dimension(560, 430));
         setSize(660, 520);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent(Assignment assignment, Runnable onCancel) {

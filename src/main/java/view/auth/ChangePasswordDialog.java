@@ -55,7 +55,7 @@ public final class ChangePasswordDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(470, 370));
         setSize(500, 400);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowClosing(java.awt.event.WindowEvent event) {

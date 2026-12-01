@@ -114,12 +114,12 @@ final class DashboardPanel extends JPanel {
         JPanel titles = new JPanel();
         titles.setOpaque(false);
         titles.setLayout(new javax.swing.BoxLayout(titles, javax.swing.BoxLayout.Y_AXIS));
-        JLabel title = new JLabel("Tổng quan phòng khám");
+        JLabel title = new JLabel("Xin chào, " + session.getEmployeeName());
         title.setFont(new Font("Segoe UI", Font.BOLD, 25));
         title.setForeground(MainFrame.TEXT);
-        JLabel greeting = new JLabel("Xin chào, " + session.getEmployeeName());
-        greeting.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        greeting.setForeground(MainFrame.MUTED);
+        // JLabel greeting = new JLabel("Xin chào, " + session.getEmployeeName());
+        // greeting.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        // greeting.setForeground(MainFrame.MUTED);
         dateLabel.setText(LocalDate.now().format(DATE_FORMAT));
         dateLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         dateLabel.setForeground(MainFrame.MUTED);
@@ -127,7 +127,7 @@ final class DashboardPanel extends JPanel {
         loadMessage.setForeground(MainFrame.MUTED);
         titles.add(title);
         titles.add(gap(4));
-        titles.add(greeting);
+        //titles.add(greeting);
         titles.add(gap(3));
         titles.add(dateLabel);
         titles.add(loadMessage);

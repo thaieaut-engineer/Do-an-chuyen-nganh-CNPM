@@ -78,7 +78,7 @@ final class MedicalRecordDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(800, 560));
         setSize(900, 620);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
         configureEvents();
         loadData();
     }

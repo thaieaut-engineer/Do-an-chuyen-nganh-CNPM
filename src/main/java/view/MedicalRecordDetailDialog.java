@@ -30,7 +30,7 @@ final class MedicalRecordDetailDialog extends JDialog {
         setContentPane(createContent(record, onEdit));
         setMinimumSize(new Dimension(800, 560));
         setSize(900, 620);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent(MedicalRecordDetail record, Runnable onEdit) {

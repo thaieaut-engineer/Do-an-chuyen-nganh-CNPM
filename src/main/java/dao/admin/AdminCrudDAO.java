@@ -46,8 +46,8 @@ public final class AdminCrudDAO {
     public void deleteConfig(String id) { execute("DELETE FROM dbo.CauHinhHeThong WHERE MaCauHinh=?", id, "xóa cấu hình hệ thống"); }
 
     public List<Notification> notifications(String keyword) {
-        String sql="SELECT t.MaThongBao,t.MaNhanVien,t.MaBenhNhan,t.TieuDe,t.NoiDung,t.LoaiThongBao,t.TrangThai,t.KenhGui FROM dbo.ThongBao t WHERE (?='' OR t.TieuDe LIKE ? OR t.NoiDung LIKE ?) ORDER BY t.MaThongBao DESC";List<Notification> rows=new ArrayList<>();
-        try(Connection c=DatabaseConnection.getConnection();PreparedStatement s=c.prepareStatement(sql)){bindSearch(s,keyword,1,2,3);try(ResultSet r=s.executeQuery()){while(r.next())rows.add(new Notification(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8)));}return List.copyOf(rows);}catch(SQLException e){throw error("tải thông báo",e);}
+        String sql="SELECT t.MaThongBao,t.MaNhanVien,t.MaBenhNhan,t.TieuDe,t.NoiDung,t.LoaiThongBao,t.TrangThai,t.KenhGui,t.ThoiGianGui FROM dbo.ThongBao t WHERE (?='' OR t.TieuDe LIKE ? OR t.NoiDung LIKE ?) ORDER BY COALESCE(t.ThoiGianGui,'1900-01-01') DESC,t.MaThongBao DESC";List<Notification> rows=new ArrayList<>();
+        try(Connection c=DatabaseConnection.getConnection();PreparedStatement s=c.prepareStatement(sql)){bindSearch(s,keyword,1,2,3);try(ResultSet r=s.executeQuery()){while(r.next())rows.add(new Notification(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8),r.getTimestamp(9)==null?null:r.getTimestamp(9).toLocalDateTime()));}return List.copyOf(rows);}catch(SQLException e){throw error("tải thông báo",e);}
     }
     public void saveNotification(NotificationDraft d) {
         String sql=d.id()==null?"INSERT INTO dbo.ThongBao(MaNhanVien,MaBenhNhan,TieuDe,NoiDung,LoaiThongBao,TrangThai,KenhGui) VALUES(?,?,?,?,?,?,?)":"UPDATE dbo.ThongBao SET MaNhanVien=?,MaBenhNhan=?,TieuDe=?,NoiDung=?,LoaiThongBao=?,TrangThai=?,KenhGui=? WHERE MaThongBao=?";

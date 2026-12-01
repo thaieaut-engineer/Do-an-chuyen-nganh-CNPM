@@ -42,7 +42,7 @@ final class AccountDialog extends JDialog {
     AccountDialog(java.awt.Window owner, AuthenticatedSession session, AccountBUS bus, AccountRow editing) {
         super(owner, editing == null ? "Tạo tài khoản" : "Cập nhật tài khoản", ModalityType.APPLICATION_MODAL);
         this.session=session; this.bus=bus; this.editing=editing;
-        setSize(540, 520); setLocationRelativeTo(owner); setResizable(false);
+        setSize(540, 520); setLocationRelativeTo(null); setResizable(false);
         build(); loadOptions();
     }
     private void build() {

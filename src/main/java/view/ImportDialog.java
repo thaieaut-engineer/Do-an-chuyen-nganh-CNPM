@@ -77,7 +77,7 @@ final class ImportDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(760, 500));
         setSize(980, 650);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent() {

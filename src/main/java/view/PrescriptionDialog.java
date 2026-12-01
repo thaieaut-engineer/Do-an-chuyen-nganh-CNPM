@@ -111,7 +111,7 @@ final class PrescriptionDialog extends JDialog {
         setMinimumSize(new Dimension(
                 Math.min(780, dialogWidth), Math.min(460, dialogHeight)));
         setSize(dialogWidth, dialogHeight);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
         configureEvents();
         loadData();
     }

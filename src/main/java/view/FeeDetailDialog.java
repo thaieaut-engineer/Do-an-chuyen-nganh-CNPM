@@ -30,7 +30,7 @@ final class FeeDetailDialog extends JDialog {
         setContentPane(content(detail));
         setMinimumSize(new Dimension(720, 500));
         setSize(860, 620);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel content(Detail detail) {

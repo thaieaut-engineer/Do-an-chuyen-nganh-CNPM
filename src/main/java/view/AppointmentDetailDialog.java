@@ -65,7 +65,7 @@ final class AppointmentDetailDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(760, 560));
         setSize(860, 650);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
         loadData();
     }
 

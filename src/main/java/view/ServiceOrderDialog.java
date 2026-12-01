@@ -78,7 +78,7 @@ final class ServiceOrderDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(660, 480));
         setSize(760, 560);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
         configureEvents();
         loadData();
     }

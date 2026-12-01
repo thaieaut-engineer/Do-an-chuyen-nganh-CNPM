@@ -51,7 +51,7 @@ final class ReceptionDialog extends JDialog {
         setContentPane(createContent());
         setMinimumSize(new Dimension(680, 590));
         setSize(720, 640);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
         reloadDetails();
     }
 

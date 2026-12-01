@@ -39,7 +39,7 @@ final class ServiceOrderDetailDialog extends JDialog {
         setContentPane(createContent(detail, onEdit, onCancel));
         setMinimumSize(new Dimension(720, 540));
         setSize(820, 650);
-        setLocationRelativeTo(owner);
+        setLocationRelativeTo(null);
     }
 
     private JPanel createContent(ServiceOrderDetail detail,
