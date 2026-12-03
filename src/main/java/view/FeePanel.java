@@ -10,6 +10,7 @@ import javax.swing.table.DefaultTableModel;
 import model.auth.AuthenticatedSession;
 import model.fee.FeeModels.*;
 import view.component.UIStyle;
+import view.component.MoneyFormat;
 
 public final class FeePanel extends JPanel {
     private final AuthenticatedSession session; private final FeeBUS bus;
@@ -28,5 +29,5 @@ public final class FeePanel extends JPanel {
     private <T>void worker(java.util.concurrent.Callable<T> call,java.util.function.Consumer<T> done){new SwingWorker<T,Void>(){protected T doInBackground()throws Exception{return call.call();}protected void done(){try{done.accept(get());}catch(InterruptedException e){Thread.currentThread().interrupt();warn(e.getMessage());}catch(ExecutionException e){warn(e.getCause()==null?e.getMessage():e.getCause().getMessage());}}}.execute();}
     private void warn(String s){JOptionPane.showMessageDialog(this,s,"Viện phí",JOptionPane.WARNING_MESSAGE);}
     private static DefaultTableModel model(String... c){return new DefaultTableModel(c,0){public boolean isCellEditable(int r,int c){return false;}};}
-    private static String money(BigDecimal n){return n==null?"0":n.stripTrailingZeros().toPlainString();}
+    private static String money(BigDecimal n){return MoneyFormat.format(n);}
 }

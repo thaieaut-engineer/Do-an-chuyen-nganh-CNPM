@@ -8,7 +8,13 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.print.PrinterException;
+import java.io.File;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -16,6 +22,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -37,6 +44,12 @@ import model.auth.AuthenticatedSession;
 import model.patient.BenhNhan;
 import model.patient.PatientFilter;
 import model.patient.PatientPage;
+import model.report.ReportDocument;
+import service.export.ExcelExportService;
+import service.export.ExportException;
+import service.export.ExportPermissionService;
+import service.export.PdfExportService;
+import service.export.PrintService;
 import view.component.AppIcon;
 import view.component.UIStyle;
 
@@ -70,6 +83,9 @@ final class PatientPanel extends JPanel {
     private final JButton detailsButton = new JButton("Xem chi tiết");
     private final JButton editButton = new JButton("Chỉnh sửa");
     private final JButton statusButton = new JButton("Tạm khóa");
+    private final JButton exportExcelButton = new JButton("Excel");
+    private final JButton exportPdfButton = new JButton("PDF");
+    private final JButton printButton = new JButton("In");
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new Object[]{"Mã bệnh nhân", "Họ tên", "Ngày sinh", "Giới tính",
                 "Số điện thoại", "Email", "Trạng thái"}, 0) {
@@ -274,6 +290,15 @@ final class PatientPanel extends JPanel {
 
         JPanel rowActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
         rowActions.setOpaque(false);
+        configureExportButton(exportExcelButton);
+        configureExportButton(exportPdfButton);
+        configureExportButton(printButton);
+        exportExcelButton.addActionListener(event -> exportPatients("excel"));
+        exportPdfButton.addActionListener(event -> exportPatients("pdf"));
+        printButton.addActionListener(event -> printPatients());
+        rowActions.add(exportExcelButton);
+        rowActions.add(exportPdfButton);
+        rowActions.add(printButton);
         rowActions.add(refreshButton);
         if (canEdit()) {
             rowActions.add(addButton);
@@ -693,6 +718,121 @@ final class PatientPanel extends JPanel {
 
     private boolean canEdit() {
         return session.hasPermission("BN_SUA");
+    }
+
+    private void configureExportButton(JButton button) {
+        UIStyle.secondaryButton(button);
+        button.setToolTipText("Xuất toàn bộ danh sách theo bộ lọc hiện tại");
+    }
+
+    private void printPatients() {
+        try {
+            new ExportPermissionService().require(session, "BN_XEM");
+            if (table.getRowCount() == 0) {
+                UIStyle.showInfo(this, "Không có dữ liệu để in.");
+                return;
+            }
+            if (!new PrintService().print(table)) {
+                UIStyle.showInfo(this, "Đã hủy thao tác in.");
+            }
+        } catch (SecurityException | PrinterException exception) {
+            UIStyle.showError(this, "Không thể in danh sách bệnh nhân: " + exception.getMessage());
+        }
+    }
+
+    private void exportPatients(String format) {
+        try {
+            new ExportPermissionService().require(session, "BN_XEM");
+        } catch (SecurityException exception) {
+            UIStyle.showError(this, exception.getMessage());
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        String extension = "excel".equals(format) ? ".xlsx" : ".pdf";
+        chooser.setSelectedFile(new File("danh-sach-benh-nhan" + extension));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase().endsWith(extension)) {
+            target = target.resolveSibling(target.getFileName() + extension);
+        }
+        Path finalTarget = target;
+        setExportButtonsEnabled(false);
+        message.setText("Đang lấy toàn bộ dữ liệu theo bộ lọc...");
+        new SwingWorker<ReportDocument, Void>() {
+            @Override
+            protected ReportDocument doInBackground() throws PatientException {
+                return buildPatientReport();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    ReportDocument report = get();
+                    if ("excel".equals(format)) {
+                        new ExcelExportService().export(report, finalTarget);
+                    } else {
+                        new PdfExportService().export(report, finalTarget);
+                    }
+                    message.setText("Đã xuất " + finalTarget.getFileName() + ".");
+                    UIStyle.showSuccess(PatientPanel.this,
+                            "Đã xuất thành công: " + finalTarget.getFileName());
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    UIStyle.showError(PatientPanel.this, "Tác vụ xuất bị gián đoạn.");
+                } catch (ExecutionException | ExportException exception) {
+                    Throwable cause = exception instanceof ExecutionException
+                            ? exception.getCause() : exception;
+                    UIStyle.showError(PatientPanel.this, "Không thể xuất file: " + cause.getMessage());
+                    LOGGER.log(Level.WARNING, "Patient export failed.", cause);
+                } finally {
+                    setExportButtonsEnabled(true);
+                }
+            }
+        }.execute();
+    }
+
+    private ReportDocument buildPatientReport() throws PatientException {
+        List<BenhNhan> patients = new ArrayList<>();
+        PatientPage first = patientBUS.search(session, currentFilter(0));
+        patients.addAll(first.patients());
+        for (int page = 1; page < first.totalPages(); page++) {
+            patients.addAll(patientBUS.search(session, currentFilter(page)).patients());
+        }
+        List<List<Object>> rows = patients.stream().map(patient -> {
+            List<Object> row = new ArrayList<>();
+            row.add(patient.maBenhNhan());
+            row.add(patient.hoTen());
+            row.add(patient.ngaySinh());
+            row.add(patient.gioiTinh());
+            row.add(patient.soDienThoai());
+            row.add(patient.email());
+            row.add(patient.trangThai());
+            return row;
+        }).toList();
+        return new ReportDocument(
+                "Danh sách bệnh nhân",
+                "danh-sach-benh-nhan",
+                session.getEmployeeName(),
+                LocalDateTime.now(),
+                List.of("Mã bệnh nhân", "Họ tên", "Ngày sinh", "Giới tính",
+                        "Số điện thoại", "Email", "Trạng thái"),
+                rows);
+    }
+
+    private PatientFilter currentFilter(int page) {
+        String gender = genderFilter.getSelectedIndex() == 0
+                ? "" : (String) genderFilter.getSelectedItem();
+        StatusFilter status = (StatusFilter) statusFilter.getSelectedItem();
+        return new PatientFilter(searchField.getText().trim(), gender,
+                status == null ? "" : status.value(), page, 100);
+    }
+
+    private void setExportButtonsEnabled(boolean enabled) {
+        exportExcelButton.setEnabled(enabled);
+        exportPdfButton.setEnabled(enabled);
+        printButton.setEnabled(enabled);
     }
 
     private void configurePrimaryButton(JButton button) {

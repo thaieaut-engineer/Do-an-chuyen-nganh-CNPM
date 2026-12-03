@@ -17,6 +17,8 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import model.warehouse.WarehouseModels.ReceiptDetail;
 import model.warehouse.WarehouseModels.ReceiptLine;
+import view.component.MoneyFormat;
+import view.component.DocumentActions;
 
 final class WarehouseReceiptDialog extends JDialog {
     private static final DateTimeFormatter DATE =
@@ -48,7 +50,7 @@ final class WarehouseReceiptDialog extends JDialog {
         addLabel(header, "Trạng thái: " + receiptStatus(receipt.status()));
         addLabel(header, "Số dòng thuốc: " + receipt.medicineLineCount());
         addLabel(header, "Dòng hóa chất cùng phiếu: " + receipt.chemicalLineCount());
-        addLabel(header, "Tổng tiền thuốc: " + number(receipt.total()));
+        addLabel(header, "Tổng tiền thuốc: " + MoneyFormat.format(receipt.total()));
         root.add(header, BorderLayout.NORTH);
 
         DefaultTableModel model = new DefaultTableModel(
@@ -64,7 +66,7 @@ final class WarehouseReceiptDialog extends JDialog {
                     line.medicineId(), line.medicineName(), line.batchId(),
                     line.batchNumber(), date(line.manufactureDate()),
                     date(line.expiryDate()), number(line.quantity()),
-                    number(line.unitCost()), number(line.lineTotal())
+                    MoneyFormat.format(line.unitCost()), MoneyFormat.format(line.lineTotal())
             });
         }
         JTable table = new JTable(model);
@@ -86,11 +88,41 @@ final class WarehouseReceiptDialog extends JDialog {
         scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         root.add(scroll, BorderLayout.CENTER);
 
+        JPanel footer = new JPanel(new BorderLayout(8, 0));
+        footer.setOpaque(false);
         JLabel note = new JLabel("Chi tiết hóa chất không hiển thị trong phân hệ kho thuốc.");
         note.setForeground(MainFrame.MUTED);
         note.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        root.add(note, BorderLayout.SOUTH);
+        footer.add(note, BorderLayout.WEST);
+        javax.swing.JButton document = new javax.swing.JButton("In / Xuất");
+        view.component.UIStyle.primaryButton(document);
+        document.addActionListener(e -> DocumentActions.open(this,
+                "Phiếu " + receipt.number(), "phieu-kho-" + receipt.number(), documentText(detail)));
+        footer.add(document, BorderLayout.EAST);
+        root.add(footer, BorderLayout.SOUTH);
         return root;
+    }
+
+    private String documentText(ReceiptDetail detail) {
+        var receipt = detail.receipt();
+        StringBuilder text = new StringBuilder();
+        text.append("PHIẾU ").append("Nhap".equals(receipt.kind()) ? "NHẬP KHO" : "XUẤT KHO").append('\n');
+        text.append("=".repeat(72)).append('\n');
+        text.append("Số phiếu: ").append(receipt.number()).append('\n');
+        text.append("Ngày: ").append(receipt.date() == null ? "—" : DATE.format(receipt.date())).append('\n');
+        text.append("Nhân viên: ").append(safe(receipt.employeeName())).append('\n');
+        text.append("Đối tác/người nhận: ").append(safe(receipt.counterparty())).append('\n');
+        text.append("Trạng thái: ").append(receiptStatus(receipt.status())).append('\n');
+        text.append("Tổng tiền thuốc: ").append(MoneyFormat.format(receipt.total())).append("\n\n");
+        text.append("CHI TIẾT\n");
+        for (ReceiptLine line : detail.medicineLines()) {
+            text.append("- ").append(line.medicineName())
+                    .append(" | Lô: ").append(line.batchNumber())
+                    .append(" | SL: ").append(number(line.quantity()))
+                    .append(" | Đơn giá: ").append(MoneyFormat.format(line.unitCost()))
+                    .append(" | Thành tiền: ").append(MoneyFormat.format(line.lineTotal())).append('\n');
+        }
+        return text.toString();
     }
 
     private void addLabel(JPanel panel, String text) {

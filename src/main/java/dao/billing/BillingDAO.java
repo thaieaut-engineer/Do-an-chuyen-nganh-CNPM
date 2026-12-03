@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import model.billing.BillingModels.InvoiceRow;
 import model.billing.BillingModels.PaymentDraft;
 import model.billing.BillingModels.PaymentMethod;
@@ -39,7 +40,7 @@ public final class BillingDAO {
         try(Connection c=DatabaseConnection.getConnection()){c.setAutoCommit(false);try{
             BigDecimal due;
             try(PreparedStatement s=c.prepareStatement("SELECT h.SoTienPhaiTra-COALESCE((SELECT SUM(g.SoTien) FROM dbo.GiaoDichThanhToan g WHERE g.MaHoaDon=h.MaHoaDon AND g.TrangThai=N'ThanhCong'),0) FROM dbo.HoaDon h WITH (UPDLOCK) WHERE h.MaHoaDon=? AND h.TrangThai NOT IN (N'DaHuy',N'DaHoanTien')")){s.setLong(1,d.invoiceId());try(ResultSet r=s.executeQuery()){if(!r.next())throw new SQLException("Hóa đơn không tồn tại hoặc không thể thu tiền.");due=r.getBigDecimal(1);}}
-            if(d.amount().compareTo(due)>0)throw new SQLException("Số tiền thu vượt số tiền còn phải thu: "+due.toPlainString());
+            if(d.amount().compareTo(due)>0)throw new SQLException("Số tiền thu vượt số tiền còn phải thu: "+String.format(Locale.forLanguageTag("vi-VN"), "%,.0f VNĐ", due));
             try(PreparedStatement s=c.prepareStatement("INSERT INTO dbo.GiaoDichThanhToan(MaHoaDon,MaPhuongThuc,MaThamChieu,SoTien,TrangThai,NguoiThucHien,GhiChu) VALUES(?,?,?,?,N'ThanhCong',?,?)")){s.setLong(1,d.invoiceId());s.setString(2,d.methodId());s.setString(3,d.reference()==null||d.reference().isBlank()?null:d.reference().trim());s.setBigDecimal(4,d.amount());s.setString(5,employeeId);s.setNString(6,d.note());s.executeUpdate();}
             String next=d.amount().compareTo(due)==0?"DaThanhToan":"ThanhToanMotPhan";try(PreparedStatement s=c.prepareStatement("UPDATE dbo.HoaDon SET TrangThai=? WHERE MaHoaDon=?")){s.setNString(1,next);s.setLong(2,d.invoiceId());s.executeUpdate();}c.commit();
         }catch(Exception e){try{c.rollback();}catch(SQLException x){e.addSuppressed(x);}if(e instanceof BillingDAOException x)throw x;throw error("ghi nhận thanh toán",e);}finally{try{c.setAutoCommit(true);}catch(SQLException ignored){}}}catch(SQLException e){throw error("ghi nhận thanh toán",e);}

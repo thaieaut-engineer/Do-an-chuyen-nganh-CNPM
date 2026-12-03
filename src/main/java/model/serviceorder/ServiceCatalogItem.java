@@ -18,7 +18,7 @@ public record ServiceCatalogItem(
     public String toString() {
         String price = giaHienHanh == null
                 ? " · Chưa có giá hiện hành"
-                : " · " + giaHienHanh.toPlainString() + " đ";
+                : " · " + view.component.MoneyFormat.format(giaHienHanh);
         return maDichVu + " · " + tenDichVu + price;
     }
 }

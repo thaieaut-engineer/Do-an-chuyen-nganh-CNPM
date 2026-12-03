@@ -58,8 +58,12 @@ public final class DashboardBUS {
                 || statistics.newPatientsThisMonth() < 0
                 || statistics.revenueToday() == null
                 || statistics.outstandingBalance() == null
+                || statistics.revenueThisMonth() == null
                 || statistics.revenueToday().signum() < 0
-                || statistics.outstandingBalance().signum() < 0) {
+                || statistics.outstandingBalance().signum() < 0
+                || statistics.revenueThisMonth().signum() < 0
+                || statistics.expiringMedicineBatches() < 0
+                || statistics.doctorCancelledAppointmentsThisMonth() < 0) {
             throw new DashboardException(
                     "Dữ liệu tổng quan nhận được không hợp lệ. Vui lòng làm mới lại.", null);
         }

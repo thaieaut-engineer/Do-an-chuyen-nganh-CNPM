@@ -29,6 +29,7 @@ import javax.swing.table.JTableHeader;
 import javax.swing.border.EmptyBorder;
 import model.prescription.PrescriptionDetail;
 import model.prescription.PrescriptionLineDetail;
+import view.component.DocumentActions;
 
 final class PrescriptionDetailDialog extends JDialog {
     private static final DateTimeFormatter DATE =
@@ -145,6 +146,12 @@ final class PrescriptionDetailDialog extends JDialog {
         footer.add(hint, BorderLayout.WEST);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
         actions.setOpaque(false);
+        JButton document = new JButton("In / Xuất");
+        view.component.UIStyle.primaryButton(document);
+        document.addActionListener(event -> DocumentActions.open(this,
+                "Đơn thuốc " + detail.maDonThuoc(), "don-thuoc-" + detail.maDonThuoc(),
+                documentText(detail)));
+        actions.add(document);
         if (onEdit != null) {
             JButton edit = new JButton("Chỉnh sửa");
             view.component.UIStyle.primaryButton(edit);
@@ -204,6 +211,27 @@ final class PrescriptionDetailDialog extends JDialog {
         scroll.getViewport().setBackground(Color.WHITE);
         scroll.getVerticalScrollBar().setUnitIncrement(14);
         return scroll;
+    }
+
+    private String documentText(PrescriptionDetail detail) {
+        StringBuilder text = new StringBuilder();
+        text.append("ĐƠN THUỐC\n").append("=".repeat(72)).append('\n');
+        text.append("Mã đơn thuốc: ").append(detail.maDonThuoc()).append('\n');
+        text.append("Ngày kê: ").append(dateTime(detail.ngayKe())).append('\n');
+        text.append("Bệnh nhân: ").append(safe(detail.tenBenhNhan())).append(" (")
+                .append(safe(detail.maBenhNhan())).append(")\n");
+        text.append("Bác sĩ kê đơn: ").append(safe(detail.tenBacSi())).append("\n\n");
+        text.append("DANH SÁCH THUỐC\n");
+        for (PrescriptionLineDetail line : detail.lines()) {
+            text.append("- ").append(line.tenThuoc())
+                    .append(" | ").append(join(line.hoatChat(), line.hamLuong()))
+                    .append(" | SL: ").append(line.soLuong())
+                    .append(" | Đường dùng: ").append(safe(line.duongDung()))
+                    .append(" | Liều dùng: ").append(safe(line.lieuDung()))
+                    .append(" | Tần suất: ").append(safe(line.tanSuat())).append('\n');
+        }
+        text.append("\nLời dặn: ").append(safe(detail.loiDan())).append('\n');
+        return text.toString();
     }
 
     private JPanel section(String titleText, String[][] values) {

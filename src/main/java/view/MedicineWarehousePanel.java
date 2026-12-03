@@ -37,6 +37,7 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import model.auth.AuthenticatedSession;
 import view.component.UIStyle;
+import view.component.MoneyFormat;
 import model.warehouse.WarehouseModels.Batch;
 import model.warehouse.WarehouseModels.BatchDetail;
 import model.warehouse.WarehouseModels.BatchFilter;
@@ -701,7 +702,7 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
                         batchModel.addRow(new Object[]{
                                 item.id(), item.medicineId(), item.medicineName(),
                                 item.batchNumber(), date(item.expiryDate()),
-                                formatNumber(item.unitCost()), formatNumber(item.stock()),
+                                MoneyFormat.format(item.unitCost()), formatNumber(item.stock()),
                                 formatNumber(item.confirmedIn()), formatNumber(item.confirmedOut()),
                                 safe(item.location()), batchStatusLabel(item.status())});
                     }
@@ -752,7 +753,7 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
                                 item.id(), item.number(), dateTime(item.date()),
                                 safe(item.counterparty()), safe(item.employeeName()),
                                 item.medicineLineCount(), item.chemicalLineCount(),
-                                formatNumber(item.total()), receiptStatusLabel(item.status())});
+                                MoneyFormat.format(item.total()), receiptStatusLabel(item.status())});
                     }
                     updatePaging(importPage, importTotalPages, page.totalCount(),
                             importPageLabel, importPrevious, importNext);
@@ -799,7 +800,7 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
                                         ? "Nhập" : "Xuất",
                                 item.receiptNumber(), item.medicineId(), item.medicineName(),
                                 item.batchNumber(), formatNumber(item.quantity()),
-                                formatNumber(item.unitCost()), item.employeeName(),
+                                MoneyFormat.format(item.unitCost()), item.employeeName(),
                                 receiptStatusLabel(item.status()), safe(item.note())});
                     }
                     updatePaging(historyPage, historyTotalPages, page.totalCount(),

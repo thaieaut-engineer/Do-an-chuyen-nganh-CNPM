@@ -33,6 +33,7 @@ import model.serviceorder.EligibleOrderVisit;
 import model.serviceorder.ServiceCatalogItem;
 import model.serviceorder.ServiceOrderDetail;
 import model.serviceorder.ServiceOrderDraft;
+import view.component.MoneyFormat;
 
 final class ServiceOrderDialog extends JDialog {
     private static final Logger LOGGER =
@@ -316,7 +317,7 @@ final class ServiceOrderDialog extends JDialog {
         }
         String price = service.giaHienHanh() == null
                 ? "Chưa có giá hiện hành"
-                : service.giaHienHanh().toPlainString() + " đ (tham khảo)";
+                : MoneyFormat.format(service.giaHienHanh()) + " (tham khảo)";
         serviceInfo.setText(price + " · " + safe(service.donViTinh())
                 + " · " + safe(service.trangThai()));
     }

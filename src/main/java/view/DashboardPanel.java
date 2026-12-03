@@ -43,6 +43,7 @@ import model.dashboard.DashboardStatistics;
 import model.dashboard.UpcomingAppointment;
 import view.component.AppIcon;
 import view.component.UIStyle;
+import view.component.MoneyFormat;
 
 final class DashboardPanel extends JPanel {
     private static final Logger LOGGER = Logger.getLogger(DashboardPanel.class.getName());
@@ -57,6 +58,7 @@ final class DashboardPanel extends JPanel {
     private final AuthenticatedSession session;
     private final DashboardBUS dashboardBUS;
     private final List<StatCard> statisticCards = new ArrayList<>();
+    private final List<StatCard> operationalCards = new ArrayList<>();
     private final ChartPlot visitsChart = new ChartPlot(MainFrame.BLUE, true, false);
     private final ChartPlot revenueChart = new ChartPlot(new Color(74, 128, 197), false, true);
     private final JPanel appointmentContent = new JPanel(new CardLayout());
@@ -95,6 +97,8 @@ final class DashboardPanel extends JPanel {
         content.add(createHeading(openPage, canNavigate));
         content.add(gap(18));
         content.add(createStatistics());
+        content.add(gap(16));
+        content.add(createOperationalStatistics());
         content.add(gap(16));
         content.add(createCharts());
         content.add(gap(16));
@@ -162,6 +166,16 @@ final class DashboardPanel extends JPanel {
         statisticCards.add(new StatCard("BỆNH NHÂN", "patients"));
         statisticCards.add(new StatCard("DOANH THU HÔM NAY", "wallet"));
         statisticCards.forEach(statistics::add);
+        return statistics;
+    }
+
+    private JPanel createOperationalStatistics() {
+        JPanel statistics = new JPanel(new GridLayout(1, 3, 14, 0));
+        statistics.setOpaque(false);
+        operationalCards.add(new StatCard("LÔ THUỐC CẬN HẠN · 30 NGÀY", "medicine"));
+        operationalCards.add(new StatCard("DOANH THU THÁNG NÀY", "wallet"));
+        operationalCards.add(new StatCard("BÁC SĨ HỦY LỊCH · THÁNG NÀY", "doctor"));
+        operationalCards.forEach(statistics::add);
         return statistics;
     }
 
@@ -270,6 +284,16 @@ final class DashboardPanel extends JPanel {
                 formatMoney(statistics.revenueToday()),
                 "Cần thu: " + formatMoney(statistics.outstandingBalance()));
 
+        operationalCards.get(0).setValues(
+                formatCount(statistics.expiringMedicineBatches()),
+                "Còn hạn sử dụng trong 30 ngày tới");
+        operationalCards.get(1).setValues(
+                formatMoney(statistics.revenueThisMonth()),
+                "Tổng giao dịch đã thanh toán");
+        operationalCards.get(2).setValues(
+                formatCount(statistics.doctorCancelledAppointmentsThisMonth()),
+                "Ghi nhận trong tháng hiện tại");
+
         visitsChart.setPoints(data.dailyVisits().stream()
                 .map(item -> new ChartPoint(
                         item.date().format(CHART_DATE_FORMAT), item.visitCount()))
@@ -328,9 +352,7 @@ final class DashboardPanel extends JPanel {
     }
 
     private String formatMoney(java.math.BigDecimal amount) {
-        java.text.NumberFormat formatter = java.text.NumberFormat.getNumberInstance(VIETNAMESE);
-        formatter.setMaximumFractionDigits(0);
-        return formatter.format(amount) + " đ";
+        return MoneyFormat.format(amount);
     }
 
     private JPanel sectionHeading(String title, String action) {
@@ -591,10 +613,10 @@ final class DashboardPanel extends JPanel {
             String suffix = "";
             if (money && value >= 1_000_000) {
                 unit = 1_000_000;
-                suffix = " tr";
+                suffix = " tr VNĐ";
             } else if (money && value >= 1_000) {
                 unit = 1_000;
-                suffix = " k";
+                suffix = " k VNĐ";
             }
             double displayedValue = value / unit;
             double displayedStep = step / unit;

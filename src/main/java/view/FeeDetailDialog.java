@@ -7,7 +7,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Window;
-import java.text.DecimalFormat;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -20,10 +19,10 @@ import javax.swing.table.DefaultTableModel;
 import model.fee.FeeModels.Detail;
 import model.fee.FeeModels.Line;
 import view.component.UIStyle;
+import view.component.MoneyFormat;
+import view.component.DocumentActions;
 
 final class FeeDetailDialog extends JDialog {
-    private static final DecimalFormat MONEY = new DecimalFormat("#,##0");
-
     FeeDetailDialog(Window owner, Detail detail) {
         super(owner, "Chi tiết phiếu tính phí #" + detail.id(), ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -67,11 +66,16 @@ final class FeeDetailDialog extends JDialog {
         body.add(linesTable(detail), BorderLayout.CENTER);
         root.add(body, BorderLayout.CENTER);
 
+        JButton document = new JButton("In / Xuất");
+        UIStyle.primaryButton(document);
+        document.addActionListener(e -> DocumentActions.open(this, "Phiếu tính phí #" + detail.id(),
+                "phieu-tinh-phi-" + detail.id(), documentText(detail)));
         JButton close = new JButton("Đóng");
         UIStyle.secondaryButton(close);
         close.addActionListener(e -> dispose());
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         footer.setOpaque(false);
+        footer.add(document);
         footer.add(close);
         root.add(footer, BorderLayout.SOUTH);
         getRootPane().setDefaultButton(close);
@@ -116,7 +120,7 @@ final class FeeDetailDialog extends JDialog {
         JLabel name = new JLabel(label);
         name.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         name.setForeground(MainFrame.MUTED);
-        JLabel value = new JLabel(money(amount) + " đ");
+        JLabel value = new JLabel(money(amount));
         value.setFont(new Font("Segoe UI", Font.BOLD, 14));
         value.setForeground(color);
         panel.add(name);
@@ -132,7 +136,7 @@ final class FeeDetailDialog extends JDialog {
         };
         for (Line line : detail.lines()) {
             model.addRow(new Object[]{line.type(), line.description(), quantity(line.quantity()),
-                    money(line.unitPrice()) + " đ", money(line.amount()) + " đ",
+                    money(line.unitPrice()), money(line.amount()),
                     line.covered() ? "Có" : "Không"});
         }
         JTable table = new JTable(model);
@@ -168,6 +172,27 @@ final class FeeDetailDialog extends JDialog {
     }
 
     private static String money(java.math.BigDecimal value) {
-        return value == null ? "0" : MONEY.format(value);
+        return MoneyFormat.format(value);
+    }
+
+    private static String documentText(Detail detail) {
+        StringBuilder text = new StringBuilder();
+        text.append("PHIẾU TÍNH PHÍ\n").append("=".repeat(72)).append('\n');
+        text.append("Mã phiếu: ").append(detail.id()).append('\n');
+        text.append("Bệnh nhân: ").append(detail.patientName()).append(" (")
+                .append(detail.patientId()).append(")\n");
+        text.append("Mã lượt khám: ").append(detail.visitId()).append("\n\n");
+        text.append("Tổng trước giảm: ").append(money(detail.gross())).append('\n');
+        text.append("Giảm trừ: ").append(money(detail.discount())).append('\n');
+        text.append("BHYT chi trả: ").append(money(detail.insurance())).append('\n');
+        text.append("Bệnh nhân trả: ").append(money(detail.patientPay())).append("\n\n");
+        text.append("CHI TIẾT\n");
+        for (Line line : detail.lines()) {
+            text.append("- ").append(line.description())
+                    .append(" | SL: ").append(quantity(line.quantity()))
+                    .append(" | Đơn giá: ").append(money(line.unitPrice()))
+                    .append(" | Thành tiền: ").append(money(line.amount())).append('\n');
+        }
+        return text.toString();
     }
 }

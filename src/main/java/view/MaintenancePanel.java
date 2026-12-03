@@ -19,6 +19,7 @@ import javax.swing.table.DefaultTableModel;
 import model.auth.AuthenticatedSession;
 import model.device.MaintenanceModels.*;
 import view.component.UIStyle;
+import view.component.MoneyFormat;
 
 final class MaintenancePanel extends JPanel {
     private final AuthenticatedSession session;
@@ -154,7 +155,7 @@ final class MaintenancePanel extends JPanel {
     private void remove() { Object old = selected(); if (old == null || JOptionPane.showConfirmDialog(this, "Chuyển bản ghi sang trạng thái Hủy?", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return; try { bus.delete(session, schedule ? ((Schedule) old).id() : ((Repair) old).id(), schedule); load(); } catch (Exception e) { UIStyle.showError(this, message(e)); } }
     private static JTextField field(String value) { JTextField f = new JTextField(value == null || "null".equals(value) ? "" : value); UIStyle.field(f); return f; }
     private static LocalDate parseDate(String value) { return value == null || value.isBlank() ? null : LocalDate.parse(value.trim()); }
-    private static String money(BigDecimal value) { return value == null ? "" : value.toPlainString(); }
+    private static String money(BigDecimal value) { return MoneyFormat.input(value); }
     private static String safe(String value) { return value == null ? "" : value; }
     private static String message(Exception e) { Throwable c = e.getCause() == null ? e : e.getCause(); return c.getMessage() == null ? "Không thể thực hiện thao tác." : c.getMessage(); }
 }

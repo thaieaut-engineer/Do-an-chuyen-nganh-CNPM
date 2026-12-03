@@ -18,6 +18,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import model.warehouse.WarehouseModels.BatchDetail;
 import model.warehouse.WarehouseModels.StockMovement;
+import view.component.MoneyFormat;
 
 final class BatchDetailDialog extends JDialog {
     private static final DateTimeFormatter DATE =
@@ -68,7 +69,7 @@ final class BatchDetailDialog extends JDialog {
                     "Nhap".equals(movement.movementType()) ? "Nhập" : "Xuất",
                     movement.receiptNumber(),
                     number(movement.quantity()),
-                    number(movement.unitCost()),
+                    MoneyFormat.format(movement.unitCost()),
                     safe(movement.employeeName()),
                     receiptStatus(movement.status()),
                     safe(movement.note())

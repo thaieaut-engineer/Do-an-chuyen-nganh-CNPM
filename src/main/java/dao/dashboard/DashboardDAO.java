@@ -102,7 +102,25 @@ public final class DashboardDAO {
                            AND g.TrangThai = N'ThanhCong'
                      ) p
                      WHERE h.TrangThai IN (N'ChuaThanhToan', N'ThanhToanMotPhan'))
-                        AS OutstandingBalance
+                         AS OutstandingBalance,
+                     (SELECT COALESCE(SUM(g.SoTien), 0)
+                      FROM dbo.GiaoDichThanhToan g
+                      JOIN dbo.HoaDon h ON h.MaHoaDon = g.MaHoaDon
+                      WHERE g.ThoiGianGiaoDich >= ? AND g.ThoiGianGiaoDich < ?
+                        AND g.TrangThai = N'ThanhCong'
+                        AND h.TrangThai NOT IN (N'DaHuy', N'DaHoanTien'))
+                         AS RevenueThisMonth,
+                     (SELECT COUNT_BIG(*)
+                      FROM dbo.LoThuoc
+                      WHERE HanSuDung >= ? AND HanSuDung < ?
+                        AND SoLuongTon > 0
+                        AND TrangThai = N'DangTon') AS ExpiringMedicineBatches,
+                     (SELECT COUNT_BIG(*)
+                      FROM dbo.LichSuLichHen hs
+                      JOIN dbo.BacSi bs ON bs.MaNhanVien = hs.NguoiThayDoi
+                      WHERE hs.HanhDong = N'HuyLichHen'
+                        AND hs.ThoiDiem >= ? AND hs.ThoiDiem < ?)
+                         AS DoctorCancelledAppointmentsThisMonth
                 """;
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -122,6 +140,13 @@ public final class DashboardDAO {
             setRange(statement, parameter, startOfMonth, startOfNextMonth);
             parameter += 2;
             setRange(statement, parameter, startOfDay, startOfTomorrow);
+            parameter += 2;
+            setRange(statement, parameter, startOfMonth, startOfNextMonth);
+            parameter += 2;
+            setRange(statement, parameter, today.atStartOfDay(),
+                    today.plusDays(31).atStartOfDay());
+            parameter += 2;
+            setRange(statement, parameter, startOfMonth, startOfNextMonth);
 
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
@@ -137,7 +162,10 @@ public final class DashboardDAO {
                         result.getLong("TotalPatients"),
                         result.getLong("NewPatientsThisMonth"),
                         result.getBigDecimal("RevenueToday"),
-                        result.getBigDecimal("OutstandingBalance"));
+                         result.getBigDecimal("OutstandingBalance"),
+                         result.getLong("ExpiringMedicineBatches"),
+                         result.getBigDecimal("RevenueThisMonth"),
+                         result.getLong("DoctorCancelledAppointmentsThisMonth"));
             }
         }
     }

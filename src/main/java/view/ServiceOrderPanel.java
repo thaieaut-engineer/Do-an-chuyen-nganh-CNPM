@@ -42,6 +42,7 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import model.auth.AuthenticatedSession;
 import view.component.UIStyle;
+import view.component.MoneyFormat;
 import model.serviceorder.ServiceCatalogItem;
 import model.serviceorder.ServiceOrderDetail;
 import model.serviceorder.ServiceOrderFilter;
@@ -618,7 +619,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
                     safe(item.loaiDichVu()),
                     safe(item.donViTinh()),
                     item.giaHienHanh() == null
-                            ? "Chưa có giá" : item.giaHienHanh().toPlainString() + " đ",
+                            ? "Chưa có giá" : MoneyFormat.format(item.giaHienHanh()),
                     item.dangApDung() ? "Đang áp dụng" : "Ngừng áp dụng"
             });
         }
