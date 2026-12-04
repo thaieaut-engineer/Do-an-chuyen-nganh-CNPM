@@ -2,7 +2,6 @@ package service.export;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -12,7 +11,6 @@ import java.util.List;
 import model.report.ReportDocument;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
-import org.apache.poi.ss.usermodel.DataFormat;
 import org.apache.poi.ss.usermodel.FillPatternType;
 import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.HorizontalAlignment;
@@ -24,7 +22,6 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
 /** Writes typed data to a formatted .xlsx workbook. */
 public final class ExcelExportService {
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     public Path export(ReportDocument report, Path target) throws ExportException {
@@ -103,10 +100,10 @@ public final class ExcelExportService {
         if (value == null) {
             cell.setBlank();
         } else if (value instanceof LocalDate valueDate) {
-            cell.setCellValue(DATE.format(valueDate));
+            cell.setCellValue(valueDate);
             cell.setCellStyle(date);
         } else if (value instanceof LocalDateTime valueDateTime) {
-            cell.setCellValue(DATE_TIME.format(valueDateTime));
+            cell.setCellValue(valueDateTime);
             cell.setCellStyle(dateTime);
         } else if (value instanceof Number valueNumber) {
             cell.setCellValue(valueNumber.doubleValue());

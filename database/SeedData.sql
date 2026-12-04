@@ -211,6 +211,9 @@ BEGIN TRY
     DELETE FROM VaiTroQuyen
     WHERE MaVaiTro = 'VT-LETAN' AND MaQuyen = 'NHANSU_XEM';
 
+    DELETE FROM VaiTroQuyen
+    WHERE MaVaiTro = 'VT-KHO' AND MaQuyen = 'DONTHUOC_KE';
+
     INSERT INTO VaiTroQuyen (MaVaiTro, MaQuyen)
     SELECT v.MaVaiTro, v.MaQuyen
     FROM (VALUES
@@ -225,7 +228,6 @@ BEGIN TRY
         ('VT-BACSI', 'BN_XEM'), ('VT-BACSI', 'LH_QUANLY'), ('VT-BACSI', 'KHAM_HOSO'),
         ('VT-BACSI', 'KHAM_CHIDINH'), ('VT-BACSI', 'DONTHUOC_KE'),
         ('VT-KHO', 'KHO_XEM'), ('VT-KHO', 'KHO_NHAP'), ('VT-KHO', 'KHO_XUAT'),
-        ('VT-KHO', 'DONTHUOC_KE'),
         ('VT-THUNGAN', 'BN_XEM'), ('VT-THUNGAN', 'VIENPHI_TINH'),
         ('VT-THUNGAN', 'HOADON_QUANLY'), ('VT-THUNGAN', 'THANHTOAN_THU'),
         ('VT-QUANLY', 'BN_XEM'), ('VT-QUANLY', 'LH_QUANLY'), ('VT-QUANLY', 'NHANSU_XEM'),

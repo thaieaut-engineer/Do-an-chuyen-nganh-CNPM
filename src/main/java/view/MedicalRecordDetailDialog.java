@@ -6,7 +6,11 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Window;
+import java.awt.print.PrinterException;
+import java.io.File;
+import java.nio.file.Path;
 import java.time.format.DateTimeFormatter;
+import javax.swing.JFileChooser;
 import javax.swing.BorderFactory;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
@@ -16,16 +20,24 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.border.EmptyBorder;
 import model.medicalrecord.MedicalRecordDetail;
+import service.export.ExportException;
+import service.export.MedicalRecordPdfService;
+import service.export.PrintService;
 
 final class MedicalRecordDetailDialog extends JDialog {
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter DATE_TIME =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private final MedicalRecordDetail record;
+    private final boolean canExport;
 
-    MedicalRecordDetailDialog(Window owner, MedicalRecordDetail record, Runnable onEdit) {
+    MedicalRecordDetailDialog(Window owner, MedicalRecordDetail record, Runnable onEdit,
+            boolean canExport) {
         super(owner, "Chi tiết phiếu khám " + record.maPhieuKham(),
                 ModalityType.APPLICATION_MODAL);
+        this.record = record;
+        this.canExport = canExport;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(createContent(record, onEdit));
         setMinimumSize(new Dimension(800, 560));
@@ -68,6 +80,16 @@ final class MedicalRecordDetailDialog extends JDialog {
         footer.setBorder(new EmptyBorder(4, 0, 0, 0));
         JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
         actions.setOpaque(false);
+        if (canExport) {
+            JButton pdf = new JButton("PDF");
+            view.component.UIStyle.dangerButton(pdf);
+            pdf.addActionListener(event -> exportPdf());
+            actions.add(pdf);
+            JButton print = new JButton("In");
+            view.component.UIStyle.lightInfoButton(print);
+            print.addActionListener(event -> printRecord());
+            actions.add(print);
+        }
         if (onEdit != null) {
             JButton edit = new JButton("Chỉnh sửa");
             view.component.UIStyle.primaryButton(edit);
@@ -87,6 +109,35 @@ final class MedicalRecordDetailDialog extends JDialog {
         footer.add(buttons, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
         return root;
+    }
+
+    private void exportPdf() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new File("chi-tiet-phieu-kham-" + record.maPhieuKham() + ".pdf"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase().endsWith(".pdf")) {
+            target = target.resolveSibling(target.getFileName() + ".pdf");
+        }
+        try {
+            new MedicalRecordPdfService().export(record, target);
+            view.component.UIStyle.showSuccess(this, "Đã xuất PDF: " + target.getFileName());
+        } catch (ExportException exception) {
+            view.component.UIStyle.showError(this, "Không thể xuất PDF: " + exception.getMessage());
+        }
+    }
+
+    private void printRecord() {
+        JTextArea preview = new JTextArea(format(record));
+        preview.setFont(new Font("Monospaced", Font.PLAIN, 10));
+        preview.setLineWrap(false);
+        try {
+            new PrintService().print(preview);
+        } catch (PrinterException exception) {
+            view.component.UIStyle.showError(this, "Không thể in phiếu khám: " + exception.getMessage());
+        }
     }
 
     private JPanel infoCard(String title, String labelOne, String valueOne,
@@ -148,7 +199,10 @@ final class MedicalRecordDetailDialog extends JDialog {
     }
 
     private String format(MedicalRecordDetail record) {
-        return "PHIẾU KHÁM\n"
+        return "PHÒNG KHÁM THU CÚC\n"
+                + "Địa chỉ cơ sở: Chưa cấu hình\n"
+                + "Điện thoại cơ sở: Chưa cấu hình\n\n"
+                + "PHIẾU KHÁM\n"
                 + "Mã phiếu: " + record.maPhieuKham() + "\n"
                 + "Trạng thái: " + statusLabel(record.trangThaiPhieu()) + "\n"
                 + "Ngày lập: " + dateTime(record.thoiGianLap()) + "\n"
@@ -174,7 +228,10 @@ final class MedicalRecordDetailDialog extends JDialog {
                 + "Dấu hiệu sinh tồn:\n" + safe(record.dauHieuSinhTon()) + "\n\n"
                 + "Kết quả lâm sàng:\n" + safe(record.ketQuaLamSang()) + "\n\n"
                 + "Chẩn đoán:\n" + safe(record.chanDoan()) + "\n\n"
-                + "Hướng điều trị:\n" + safe(record.huongDieuTri());
+                + "Kết luận khám bệnh / hướng điều trị:\n" + safe(record.huongDieuTri()) + "\n\n"
+                + "BÁC SĨ KÝ\n"
+                + "Bác sĩ: " + safe(record.tenBacSi()) + "\n"
+                + "Chữ ký: ____________________________";
     }
 
     private String dateTime(java.time.LocalDateTime value) {

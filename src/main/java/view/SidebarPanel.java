@@ -175,6 +175,7 @@ final class SidebarPanel extends JPanel {
                 new MenuItem("Danh mục thuốc", "medicine"),
                 new MenuItem("Kho thuốc", "box"),
                 new MenuItem("Kho hóa chất", "flask"),
+                new MenuItem("TÀI CHÍNH", null),
                 new MenuItem("Viện phí", "invoice"),
                 new MenuItem("Hóa đơn", "clipboard"),
                 new MenuItem("Thanh toán", "wallet"),

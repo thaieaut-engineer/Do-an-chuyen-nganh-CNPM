@@ -692,7 +692,8 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
                 try {
                     new ServiceOrderDetailDialog(
                             javax.swing.SwingUtilities.getWindowAncestor(VisitPanel.this),
-                            get(), null, null).setVisible(true);
+                            get(), null, null, session.hasPermission("KHAM_CHIDINH"))
+                            .setVisible(true);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     showError("Tải chi tiết chỉ định bị gián đoạn.", exception);

@@ -38,6 +38,7 @@ import javax.swing.table.JTableHeader;
 import model.auth.AuthenticatedSession;
 import view.component.UIStyle;
 import view.component.MoneyFormat;
+import service.export.TableExcelExportService;
 import model.warehouse.WarehouseModels.Batch;
 import model.warehouse.WarehouseModels.BatchDetail;
 import model.warehouse.WarehouseModels.BatchFilter;
@@ -294,6 +295,11 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         actions.add(medicineStatus);
         actions.add(addMedicineButton);
         actions.add(editMedicineButton);
+        JButton excel = new JButton("Excel");
+        UIStyle.successButton(excel);
+        excel.addActionListener(event -> TableExcelExportService.export(
+                this, "Danh mục thuốc", "danh-muc-thuoc", medicineTable));
+        actions.add(excel);
         filters.add(actions, BorderLayout.EAST);
         card.add(filters, BorderLayout.NORTH);
         card.add(tableScroll(medicineTable), BorderLayout.CENTER);
@@ -335,6 +341,11 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         inventoryStatus.setPreferredSize(new Dimension(180, 34));
         filters.add(inventorySearch);
         filters.add(inventoryStatus);
+        JButton excel = new JButton("Excel");
+        UIStyle.successButton(excel);
+        excel.addActionListener(event -> TableExcelExportService.export(
+                this, "Kho thuốc", "kho-thuoc", inventoryTable));
+        filters.add(excel);
         card.add(filters, BorderLayout.NORTH);
         card.add(tableScroll(inventoryTable), BorderLayout.CENTER);
         card.add(paging(inventoryPrevious, inventoryPageLabel, inventoryNext),
@@ -962,6 +973,10 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         updateMessage("Đã tạo phiếu xuất " + receipt.number() + ".");
         loadStats();
         loadExportCandidates();
+        load("Không thể tải chi tiết phiếu xuất.",
+                () -> warehouseBUS.getReceiptDetail(session, receipt.id(), false),
+                detail -> new WarehouseReceiptDialog(
+                        SwingUtilities.getWindowAncestor(this), detail).setVisible(true));
     }
 
     private void openMedicineDialog(Medicine existing) {

@@ -153,6 +153,17 @@ public final class UIStyle {
                 "focusWidth: 0; hoverBackground: #4387D6; pressedBackground: #245EA8");
     }
 
+    public static void lightInfoButton(JButton button) {
+        secondaryButton(button);
+        button.setForeground(INFO);
+        button.setBackground(new Color(0xE5F0FF));
+        button.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xB8D3F5)),
+                new EmptyBorder(8, 14, 8, 14)));
+        button.putClientProperty("FlatLaf.style",
+                "focusWidth: 0; hoverBackground: #D7E8FC; pressedBackground: #B8D3F5");
+    }
+
     private static void applySecondaryTone(JButton button) {
         String text = button.getText() == null ? "" : button.getText();
         if (text.contains("Xóa") || text.contains("Xoa") || text.contains("Bỏ")

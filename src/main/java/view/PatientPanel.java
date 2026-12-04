@@ -268,7 +268,7 @@ final class PatientPanel extends JPanel {
     }
 
     private JPanel createToolbar() {
-        JPanel toolbar = new JPanel(new BorderLayout(12, 0));
+        JPanel toolbar = new JPanel(new BorderLayout(0, 8));
         toolbar.setOpaque(false);
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filters.setOpaque(false);
@@ -288,7 +288,7 @@ final class PatientPanel extends JPanel {
         filters.add(genderFilter);
         filters.add(statusFilter);
 
-        JPanel rowActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
+        JPanel rowActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
         rowActions.setOpaque(false);
         configureExportButton(exportExcelButton);
         configureExportButton(exportPdfButton);
@@ -304,7 +304,7 @@ final class PatientPanel extends JPanel {
             rowActions.add(addButton);
         }
         toolbar.add(filters, BorderLayout.CENTER);
-        toolbar.add(rowActions, BorderLayout.EAST);
+        toolbar.add(rowActions, BorderLayout.SOUTH);
 
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -721,7 +721,15 @@ final class PatientPanel extends JPanel {
     }
 
     private void configureExportButton(JButton button) {
-        UIStyle.secondaryButton(button);
+        if ("Excel".equals(button.getText())) {
+            UIStyle.successButton(button);
+        } else if ("PDF".equals(button.getText())) {
+            UIStyle.dangerButton(button);
+        } else if ("In".equals(button.getText())) {
+            UIStyle.lightInfoButton(button);
+        } else {
+            UIStyle.secondaryButton(button);
+        }
         button.setToolTipText("Xuất toàn bộ danh sách theo bộ lọc hiện tại");
     }
 

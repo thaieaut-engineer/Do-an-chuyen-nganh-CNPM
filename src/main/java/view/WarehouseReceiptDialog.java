@@ -1,155 +1,26 @@
 package view;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
-import java.awt.Window;
+import java.awt.*;
+import java.awt.print.PrinterException;
+import java.io.File;
+import java.nio.file.Path;
 import java.time.format.DateTimeFormatter;
-import javax.swing.BorderFactory;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.border.EmptyBorder;
+import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import model.warehouse.WarehouseModels.ReceiptDetail;
-import model.warehouse.WarehouseModels.ReceiptLine;
+import model.warehouse.WarehouseModels.*;
+import service.export.*;
 import view.component.MoneyFormat;
-import view.component.DocumentActions;
+import view.component.UIStyle;
 
 final class WarehouseReceiptDialog extends JDialog {
-    private static final DateTimeFormatter DATE =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
-    WarehouseReceiptDialog(Window owner, ReceiptDetail detail) {
-        super(owner, "Chi tiết phiếu " + detail.receipt().number(),
-                ModalityType.APPLICATION_MODAL);
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setContentPane(createContent(detail));
-        setMinimumSize(new Dimension(720, 400));
-        setSize(980, 600);
-        setLocationRelativeTo(null);
-    }
-
-    private JPanel createContent(ReceiptDetail detail) {
-        JPanel root = new JPanel(new BorderLayout(0, 10));
-        root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(15, 17, 14, 17));
-        var receipt = detail.receipt();
-        JPanel header = new JPanel(new GridLayout(0, 3, 12, 6));
-        header.setOpaque(false);
-        addLabel(header, "Số phiếu: " + receipt.number());
-        addLabel(header, "Ngày: "
-                + (receipt.date() == null ? "—" : DATE.format(receipt.date())));
-        addLabel(header, "Loại phiếu: " + ("Nhap".equals(receipt.kind()) ? "Nhập thuốc" : "Xuất thuốc"));
-        addLabel(header, "Nhân viên: " + safe(receipt.employeeName()));
-        addLabel(header, "Đối tác/người nhận: " + safe(receipt.counterparty()));
-        addLabel(header, "Trạng thái: " + receiptStatus(receipt.status()));
-        addLabel(header, "Số dòng thuốc: " + receipt.medicineLineCount());
-        addLabel(header, "Dòng hóa chất cùng phiếu: " + receipt.chemicalLineCount());
-        addLabel(header, "Tổng tiền thuốc: " + MoneyFormat.format(receipt.total()));
-        root.add(header, BorderLayout.NORTH);
-
-        DefaultTableModel model = new DefaultTableModel(
-                new Object[]{"Mã thuốc", "Tên thuốc", "Mã lô", "Số lô",
-                    "Ngày SX", "Hạn SD", "Số lượng", "Đơn giá", "Thành tiền"}, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        for (ReceiptLine line : detail.medicineLines()) {
-            model.addRow(new Object[]{
-                    line.medicineId(), line.medicineName(), line.batchId(),
-                    line.batchNumber(), date(line.manufactureDate()),
-                    date(line.expiryDate()), number(line.quantity()),
-                    MoneyFormat.format(line.unitCost()), MoneyFormat.format(line.lineTotal())
-            });
-        }
-        JTable table = new JTable(model);
-        table.setRowHeight(34);
-        table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        table.setGridColor(MainFrame.BORDER);
-        table.setShowVerticalLines(false);
-        table.setAutoCreateRowSorter(true);
-        table.setFillsViewportHeight(true);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 11));
-        table.getTableHeader().setBackground(new Color(0xF5F7FA));
-        table.getTableHeader().setReorderingAllowed(false);
-        int[] widths = {90, 180, 75, 110, 95, 95, 90, 100, 110};
-        for (int i = 0; i < widths.length; i++) {
-            table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
-        }
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
-        root.add(scroll, BorderLayout.CENTER);
-
-        JPanel footer = new JPanel(new BorderLayout(8, 0));
-        footer.setOpaque(false);
-        JLabel note = new JLabel("Chi tiết hóa chất không hiển thị trong phân hệ kho thuốc.");
-        note.setForeground(MainFrame.MUTED);
-        note.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        footer.add(note, BorderLayout.WEST);
-        javax.swing.JButton document = new javax.swing.JButton("In / Xuất");
-        view.component.UIStyle.primaryButton(document);
-        document.addActionListener(e -> DocumentActions.open(this,
-                "Phiếu " + receipt.number(), "phieu-kho-" + receipt.number(), documentText(detail)));
-        footer.add(document, BorderLayout.EAST);
-        root.add(footer, BorderLayout.SOUTH);
-        return root;
-    }
-
-    private String documentText(ReceiptDetail detail) {
-        var receipt = detail.receipt();
-        StringBuilder text = new StringBuilder();
-        text.append("PHIẾU ").append("Nhap".equals(receipt.kind()) ? "NHẬP KHO" : "XUẤT KHO").append('\n');
-        text.append("=".repeat(72)).append('\n');
-        text.append("Số phiếu: ").append(receipt.number()).append('\n');
-        text.append("Ngày: ").append(receipt.date() == null ? "—" : DATE.format(receipt.date())).append('\n');
-        text.append("Nhân viên: ").append(safe(receipt.employeeName())).append('\n');
-        text.append("Đối tác/người nhận: ").append(safe(receipt.counterparty())).append('\n');
-        text.append("Trạng thái: ").append(receiptStatus(receipt.status())).append('\n');
-        text.append("Tổng tiền thuốc: ").append(MoneyFormat.format(receipt.total())).append("\n\n");
-        text.append("CHI TIẾT\n");
-        for (ReceiptLine line : detail.medicineLines()) {
-            text.append("- ").append(line.medicineName())
-                    .append(" | Lô: ").append(line.batchNumber())
-                    .append(" | SL: ").append(number(line.quantity()))
-                    .append(" | Đơn giá: ").append(MoneyFormat.format(line.unitCost()))
-                    .append(" | Thành tiền: ").append(MoneyFormat.format(line.lineTotal())).append('\n');
-        }
-        return text.toString();
-    }
-
-    private void addLabel(JPanel panel, String text) {
-        JLabel label = new JLabel(text);
-        label.setForeground(MainFrame.TEXT);
-        label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        panel.add(label);
-    }
-
-    private String date(java.time.LocalDate value) {
-        return value == null ? "—" : value.toString();
-    }
-
-    private String number(java.math.BigDecimal value) {
-        return value == null ? "0" : value.stripTrailingZeros().toPlainString();
-    }
-
-    private String safe(String value) {
-        return value == null || value.isBlank() ? "—" : value;
-    }
-
-    private String receiptStatus(String status) {
-        return switch (status) {
-            case "Nhap" -> "Đang nhập";
-            case "DaXacNhan" -> "Đã xác nhận";
-            case "DaHuy" -> "Đã hủy";
-            default -> safe(status);
-        };
-    }
+    private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private final ReceiptDetail detail;
+    WarehouseReceiptDialog(Window owner,ReceiptDetail detail){super(owner,"Chi tiết phiếu "+detail.receipt().number(),ModalityType.APPLICATION_MODAL);this.detail=detail;setDefaultCloseOperation(DISPOSE_ON_CLOSE);setContentPane(content());setSize(980,620);setLocationRelativeTo(null);}
+    private JPanel content(){Receipt r=detail.receipt();JPanel root=new JPanel(new BorderLayout(0,10));root.setBackground(Color.WHITE);root.setBorder(BorderFactory.createEmptyBorder(15,17,14,17));JPanel header=new JPanel(new GridLayout(0,3,12,6));header.setOpaque(false);for(String s:new String[]{"Mã phiếu: "+r.number(),"Ngày: "+(r.date()==null?"—":DATE.format(r.date())),"Loại phiếu: "+("Nhap".equals(r.kind())?"Nhập kho":"Xuất kho"),"Người lập: "+safe(r.employeeName()),"Đối tác/người nhận: "+safe(r.counterparty()),"Trạng thái: "+safe(r.status()),"Số dòng thuốc: "+r.medicineLineCount(),"Dòng hóa chất: "+r.chemicalLineCount(),"Tổng tiền: "+money(r.total())})header.add(new JLabel(s));root.add(header,BorderLayout.NORTH);DefaultTableModel m=new DefaultTableModel(new Object[]{"Mã thuốc","Tên thuốc","Mã lô","Số lượng","Đơn giá","Thành tiền"},0){public boolean isCellEditable(int a,int b){return false;}};for(ReceiptLine l:detail.medicineLines())m.addRow(new Object[]{l.medicineId(),l.medicineName(),l.batchNumber(),number(l.quantity()),money(l.unitCost()),money(l.lineTotal())});JTable table=new JTable(m);UIStyle.table(table);table.setRowHeight(34);root.add(new JScrollPane(table),BorderLayout.CENTER);JPanel actions=new JPanel(new FlowLayout(FlowLayout.RIGHT,8,0));actions.setOpaque(false);JButton pdf=new JButton("PDF"),print=new JButton("In"),close=new JButton("Đóng");UIStyle.dangerButton(pdf);UIStyle.lightInfoButton(print);UIStyle.secondaryButton(close);pdf.addActionListener(e->exportPdf());print.addActionListener(e->printReceipt());close.addActionListener(e->dispose());actions.add(pdf);actions.add(print);actions.add(close);root.add(actions,BorderLayout.SOUTH);return root;}
+    private void exportPdf(){JFileChooser c=new JFileChooser();c.setSelectedFile(new File("phieu-kho-"+detail.receipt().number()+".pdf"));if(c.showSaveDialog(this)!=JFileChooser.APPROVE_OPTION)return;Path p=c.getSelectedFile().toPath();if(!p.toString().toLowerCase().endsWith(".pdf"))p=p.resolveSibling(p.getFileName()+".pdf");try{new WarehouseReceiptPdfService().export(detail,p);UIStyle.showSuccess(this,"Đã xuất PDF: "+p.getFileName());}catch(ExportException e){UIStyle.showError(this,"Không thể xuất PDF: "+e.getMessage());}}
+    private void printReceipt(){JTextArea a=new JTextArea(text());a.setFont(new Font(Font.MONOSPACED,Font.PLAIN,10));try{new PrintService().print(a);}catch(PrinterException e){UIStyle.showError(this,"Không thể in phiếu kho: "+e.getMessage());}}
+    private String text(){Receipt r=detail.receipt();StringBuilder s=new StringBuilder("PHIẾU ").append("Nhap".equals(r.kind())?"NHẬP KHO":"XUẤT KHO").append("\n==============================\nMã phiếu: ").append(r.number()).append("\nNgười lập: ").append(safe(r.employeeName())).append("\nTổng tiền: ").append(money(r.total())).append("\n\nCHI TIẾT\n");for(ReceiptLine l:detail.medicineLines())s.append("- ").append(l.medicineName()).append(" | Lô: ").append(l.batchNumber()).append(" | SL: ").append(number(l.quantity())).append(" | Đơn giá: ").append(money(l.unitCost())).append(" | Thành tiền: ").append(money(l.lineTotal())).append('\n');return s.toString();}
+    private String money(java.math.BigDecimal n){return MoneyFormat.format(n);}
+    private String number(java.math.BigDecimal n){return n==null?"0":n.stripTrailingZeros().toPlainString();}
+    private String safe(String s){return s==null||s.isBlank()?"Chưa có dữ liệu":s;}
 }

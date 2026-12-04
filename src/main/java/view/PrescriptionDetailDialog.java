@@ -10,12 +10,16 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Window;
+import java.awt.print.PrinterException;
+import java.io.File;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JFileChooser;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -29,7 +33,9 @@ import javax.swing.table.JTableHeader;
 import javax.swing.border.EmptyBorder;
 import model.prescription.PrescriptionDetail;
 import model.prescription.PrescriptionLineDetail;
-import view.component.DocumentActions;
+import service.export.ExportException;
+import service.export.PrintService;
+import service.export.PrescriptionPdfService;
 
 final class PrescriptionDetailDialog extends JDialog {
     private static final DateTimeFormatter DATE =
@@ -38,10 +44,14 @@ final class PrescriptionDetailDialog extends JDialog {
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final Color CARD_BACKGROUND = new Color(0xFBFCFD);
     private static final Color CARD_HEADER = new Color(0xF2F6F8);
+    private final PrescriptionDetail detail;
+    private final boolean canExport;
 
     PrescriptionDetailDialog(Window owner, PrescriptionDetail detail,
-            Runnable onEdit, Runnable onCancel) {
+            Runnable onEdit, Runnable onCancel, boolean canExport) {
         super(owner, "Chi tiết đơn thuốc " + detail.maDonThuoc(), ModalityType.APPLICATION_MODAL);
+        this.detail = detail;
+        this.canExport = canExport;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(createContent(detail, onEdit, onCancel));
         setMinimumSize(new Dimension(760, 520));
@@ -146,12 +156,16 @@ final class PrescriptionDetailDialog extends JDialog {
         footer.add(hint, BorderLayout.WEST);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
         actions.setOpaque(false);
-        JButton document = new JButton("In / Xuất");
-        view.component.UIStyle.primaryButton(document);
-        document.addActionListener(event -> DocumentActions.open(this,
-                "Đơn thuốc " + detail.maDonThuoc(), "don-thuoc-" + detail.maDonThuoc(),
-                documentText(detail)));
-        actions.add(document);
+        if (canExport) {
+            JButton pdf = new JButton("PDF");
+            view.component.UIStyle.dangerButton(pdf);
+            pdf.addActionListener(event -> exportPdf());
+            actions.add(pdf);
+            JButton print = new JButton("In");
+            view.component.UIStyle.lightInfoButton(print);
+            print.addActionListener(event -> printPrescription());
+            actions.add(print);
+        }
         if (onEdit != null) {
             JButton edit = new JButton("Chỉnh sửa");
             view.component.UIStyle.primaryButton(edit);
@@ -171,6 +185,36 @@ final class PrescriptionDetailDialog extends JDialog {
         footer.add(actions, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
         return root;
+    }
+
+    private void exportPdf() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new File("don-thuoc-" + detail.maDonThuoc() + ".pdf"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase().endsWith(".pdf")) {
+            target = target.resolveSibling(target.getFileName() + ".pdf");
+        }
+        try {
+            new PrescriptionPdfService().export(detail, target);
+            view.component.UIStyle.showSuccess(this, "Đã xuất PDF: " + target.getFileName());
+        } catch (ExportException exception) {
+            view.component.UIStyle.showError(this, "Không thể xuất PDF: " + exception.getMessage());
+        }
+    }
+
+    private void printPrescription() {
+        JTextArea preview = new JTextArea(documentText(detail));
+        preview.setFont(new Font("Monospaced", Font.PLAIN, 10));
+        preview.setLineWrap(false);
+        try {
+            new PrintService().print(preview);
+        } catch (PrinterException exception) {
+            view.component.UIStyle.showError(this, "Không thể in đơn thuốc: "
+                    + exception.getMessage());
+        }
     }
 
     private JScrollPane createMedicineTable(PrescriptionDetail detail) {

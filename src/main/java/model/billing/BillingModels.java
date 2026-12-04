@@ -15,5 +15,9 @@ public final class BillingModels {
     }
     public record PaymentDraft(long invoiceId, String methodId, BigDecimal amount,
             String reference, String note) { }
+    public record PaymentReceipt(long transactionId, long invoiceId, String invoiceNumber,
+            String patientId, String patientName, BigDecimal amount, String paymentMethod,
+            LocalDateTime paidAt, String cashierId, String cashierName,
+            String reference, String note) { }
     public record Summary(long total, long unpaid, long paid, BigDecimal revenue) { }
 }

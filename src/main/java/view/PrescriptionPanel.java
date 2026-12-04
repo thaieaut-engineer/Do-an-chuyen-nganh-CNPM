@@ -8,10 +8,13 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.io.File;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -48,6 +51,10 @@ import model.prescription.PrescriptionFilter;
 import model.prescription.PrescriptionListItem;
 import model.prescription.PrescriptionPage;
 import model.prescription.PrescriptionStats;
+import model.report.ReportDocument;
+import service.export.ExcelExportService;
+import service.export.ExportException;
+import service.export.ExportPermissionService;
 
 final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvider {
     private static final Logger LOGGER =
@@ -78,6 +85,7 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
     private final JButton refreshButton = new JButton("Làm mới");
     private final JButton searchButton = new JButton("Tìm kiếm");
     private final JButton clearButton = new JButton("Xóa bộ lọc");
+    private final JButton exportExcelButton = new JButton("Excel");
     private final JButton createButton = new JButton("+ Kê đơn");
     private final JButton previousButton = new JButton("Trước");
     private final JButton nextButton = new JButton("Sau");
@@ -230,6 +238,10 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         titleBar.add(title, BorderLayout.WEST);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
         actions.setOpaque(false);
+        UIStyle.successButton(exportExcelButton);
+        exportExcelButton.setToolTipText("Xuất toàn bộ danh sách đơn thuốc theo bộ lọc hiện tại");
+        exportExcelButton.addActionListener(event -> exportPrescriptions());
+        actions.add(exportExcelButton);
         refreshButton.addActionListener(event -> refreshData());
         actions.add(refreshButton);
         createButton.setForeground(Color.WHITE);
@@ -688,7 +700,8 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
                             prescriptionBUS.canEdit(session, selected)
                                     ? () -> openEditor(selected.maDonThuoc()) : null,
                             prescriptionBUS.canCancel(session, selected)
-                                    ? PrescriptionPanel.this::cancelSelected : null)
+                                    ? PrescriptionPanel.this::cancelSelected : null,
+                            session.hasPermission("DONTHUOC_KE"))
                             .setVisible(true);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -700,6 +713,90 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
                 }
             }
         }.execute();
+    }
+
+    private void exportPrescriptions() {
+        try {
+            new ExportPermissionService().require(session, "DONTHUOC_KE");
+        } catch (SecurityException exception) {
+            UIStyle.showError(this, exception.getMessage());
+            return;
+        }
+        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
+        chooser.setSelectedFile(new File("danh-sach-don-thuoc.xlsx"));
+        if (chooser.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase().endsWith(".xlsx")) {
+            target = target.resolveSibling(target.getFileName() + ".xlsx");
+        }
+        Path finalTarget = target;
+        PrescriptionFilter exportFilter = currentFilter(0, 100);
+        setControlsEnabled(false);
+        setMessage("Đang lấy toàn bộ danh sách đơn thuốc...", MainFrame.MUTED);
+        new SwingWorker<ReportDocument, Void>() {
+            @Override
+            protected ReportDocument doInBackground() throws PrescriptionException {
+                List<PrescriptionListItem> allPrescriptions = new ArrayList<>();
+                PrescriptionPage first = prescriptionBUS.search(session, exportFilter);
+                allPrescriptions.addAll(first.prescriptions());
+                for (int page = 1; page < first.totalPages(); page++) {
+                    PrescriptionFilter pageFilter = currentFilter(
+                            exportFilter, page, exportFilter.pageSize());
+                    allPrescriptions.addAll(
+                            prescriptionBUS.search(session, pageFilter).prescriptions());
+                }
+                List<List<Object>> rows = allPrescriptions.stream().map(prescription -> {
+                    List<Object> row = new ArrayList<>();
+                    row.add(prescription.maDonThuoc());
+                    row.add(prescription.maLuotKham());
+                    row.add(prescription.maBenhNhan());
+                    row.add(prescription.tenBenhNhan());
+                    row.add(prescription.soLoaiThuoc());
+                    row.add(prescription.tenBacSi());
+                    row.add(prescription.ngayKe());
+                    row.add(statusLabel(prescription.trangThai()));
+                    return row;
+                }).toList();
+                return new ReportDocument(
+                        "Danh sách đơn thuốc", "danh-sach-don-thuoc",
+                        session.getEmployeeName(), LocalDateTime.now(),
+                        List.of("Mã đơn thuốc", "Mã lượt khám", "Mã bệnh nhân", "Bệnh nhân",
+                                "Số loại thuốc", "Bác sĩ kê đơn", "Ngày kê đơn", "Trạng thái"), rows);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    new ExcelExportService().export(get(), finalTarget);
+                    setMessage("Đã xuất " + finalTarget.getFileName() + ".", MainFrame.MUTED);
+                    UIStyle.showSuccess(PrescriptionPanel.this,
+                            "Đã xuất thành công: " + finalTarget.getFileName());
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    UIStyle.showError(PrescriptionPanel.this, "Tác vụ xuất bị gián đoạn.");
+                } catch (ExecutionException | ExportException exception) {
+                    Throwable cause = exception instanceof ExecutionException
+                            ? exception.getCause() : exception;
+                    UIStyle.showError(PrescriptionPanel.this,
+                            "Không thể xuất Excel: " + cause.getMessage());
+                    LOGGER.log(Level.WARNING, "Prescription Excel export failed.", cause);
+                } finally {
+                    setControlsEnabled(true);
+                }
+            }
+        }.execute();
+    }
+
+    private PrescriptionFilter currentFilter(int page, int pageSize) {
+        PrescriptionFilter current = currentFilter();
+        return currentFilter(current, page, pageSize);
+    }
+
+    private PrescriptionFilter currentFilter(PrescriptionFilter source, int page, int pageSize) {
+        return new PrescriptionFilter(source.searchText(), source.fromDate(), source.toDate(),
+                source.status(), source.doctorId(), source.specialtyId(), page, pageSize);
     }
 
     private void openEditor(Long prescriptionId) {
@@ -842,6 +939,7 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         doctorFilter.setEnabled(enabled);
         specialtyFilter.setEnabled(enabled);
         createButton.setEnabled(enabled);
+        exportExcelButton.setEnabled(enabled);
         prescriptionTable.setEnabled(enabled);
         catalogSearch.setEnabled(enabled);
         catalogSearchButton.setEnabled(enabled);

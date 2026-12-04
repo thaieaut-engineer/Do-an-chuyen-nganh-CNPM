@@ -8,7 +8,10 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Frame;
+import java.io.File;
+import java.nio.file.Path;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
@@ -16,6 +19,7 @@ import java.util.logging.Logger;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JDialog;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -28,6 +32,12 @@ import javax.swing.table.DefaultTableModel;
 import model.appointment.AppointmentHistoryEntry;
 import model.appointment.LichHen;
 import model.auth.AuthenticatedSession;
+import model.report.ReportDocument;
+import service.export.ExportException;
+import service.export.ExportPermissionService;
+import service.export.AppointmentSlipPdfService;
+import service.export.PdfExportService;
+import view.component.UIStyle;
 
 final class AppointmentDetailDialog extends JDialog {
     private static final Logger LOGGER =
@@ -52,6 +62,8 @@ final class AppointmentDetailDialog extends JDialog {
     private JButton confirmButton;
     private JButton cancelButton;
     private JButton noShowButton;
+    private JButton exportPdfButton;
+    private LichHen loadedAppointment;
 
     AppointmentDetailDialog(
             Frame owner, AuthenticatedSession session,
@@ -113,16 +125,19 @@ final class AppointmentDetailDialog extends JDialog {
         confirmButton = new JButton("Xác nhận");
         cancelButton = new JButton("Hủy lịch");
         noShowButton = new JButton("Đánh dấu vắng");
+        exportPdfButton = new JButton("PDF");
         JButton close = new JButton("Đóng");
         view.component.UIStyle.secondaryButton(editButton);
         view.component.UIStyle.primaryButton(confirmButton);
         view.component.UIStyle.dangerButton(cancelButton);
         view.component.UIStyle.secondaryButton(noShowButton);
+        view.component.UIStyle.dangerButton(exportPdfButton);
         view.component.UIStyle.secondaryButton(close);
         editButton.setVisible(false);
         confirmButton.setVisible(false);
         cancelButton.setVisible(false);
         noShowButton.setVisible(false);
+        exportPdfButton.setVisible(false);
         editButton.addActionListener(event -> {
             dispose();
             new AppointmentDialog((Frame) getOwner(), session, appointmentBUS, patientBUS, appointmentId, ignored -> { }).setVisible(true);
@@ -130,10 +145,12 @@ final class AppointmentDetailDialog extends JDialog {
         confirmButton.addActionListener(event -> runAction("confirm"));
         cancelButton.addActionListener(event -> runAction("cancel"));
         noShowButton.addActionListener(event -> runAction("noShow"));
+        exportPdfButton.addActionListener(event -> exportPdf());
         close.addActionListener(event -> dispose());
         JPanel buttons = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 7, 0));
         buttons.setOpaque(false);
         buttons.add(editButton); buttons.add(confirmButton); buttons.add(cancelButton); buttons.add(noShowButton);
+        buttons.add(exportPdfButton);
         buttons.add(close);
         footer.add(buttons, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
@@ -170,6 +187,7 @@ final class AppointmentDetailDialog extends JDialog {
     }
 
     private void populateDetails(LichHen appointment) {
+        loadedAppointment = appointment;
         boolean canManage = canManageAppointment(appointment.maNhanVien());
         boolean waiting = "ChoXacNhan".equals(appointment.trangThai());
         boolean confirmed = "DaXacNhan".equals(appointment.trangThai());
@@ -177,6 +195,7 @@ final class AppointmentDetailDialog extends JDialog {
         confirmButton.setVisible(canManage && waiting);
         cancelButton.setVisible(canManage && (waiting || confirmed));
         noShowButton.setVisible(canManage && confirmed);
+        exportPdfButton.setVisible(session.hasPermission("LH_QUANLY"));
         addValue("Mã lịch hẹn", Long.toString(appointment.maLichHen()));
         addValue("Trạng thái", statusLabel(appointment.trangThai()));
         addValue("Ngày giờ", appointment.thoiGianHen() == null
@@ -251,6 +270,53 @@ final class AppointmentDetailDialog extends JDialog {
         } catch (AppointmentException | RuntimeException exception) {
             showFailure(exception.getMessage(), exception);
         }
+    }
+
+    private void exportPdf() {
+        try {
+            new ExportPermissionService().require(session, "LH_QUANLY");
+            if (loadedAppointment == null) {
+                return;
+            }
+            JFileChooser chooser = new JFileChooser();
+            chooser.setSelectedFile(new File(
+                    "chi-tiet-lich-hen-" + loadedAppointment.maLichHen() + ".pdf"));
+            if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+                return;
+            }
+            Path target = chooser.getSelectedFile().toPath();
+            if (!target.getFileName().toString().toLowerCase().endsWith(".pdf")) {
+                target = target.resolveSibling(target.getFileName() + ".pdf");
+            }
+            List<List<Object>> rows = new ArrayList<>();
+            addRow(rows, "Mã lịch hẹn", loadedAppointment.maLichHen());
+            addRow(rows, "Trạng thái", statusLabel(loadedAppointment.trangThai()));
+            addRow(rows, "Ngày giờ", loadedAppointment.thoiGianHen());
+            addRow(rows, "Mã bệnh nhân", empty(loadedAppointment.maBenhNhan()));
+            addRow(rows, "Bệnh nhân", empty(loadedAppointment.tenBenhNhan()));
+            addRow(rows, "Điện thoại", empty(loadedAppointment.soDienThoaiBenhNhan()));
+            addRow(rows, "Bác sĩ", empty(loadedAppointment.tenBacSi()));
+            addRow(rows, "Chuyên khoa", empty(loadedAppointment.tenChuyenKhoa()));
+            addRow(rows, "Lý do khám", empty(loadedAppointment.lyDoKham()));
+            addRow(rows, "Ghi chú", empty(loadedAppointment.ghiChu()));
+            ReportDocument report = new ReportDocument(
+                    "Chi tiết lịch hẹn #" + loadedAppointment.maLichHen(),
+                    "chi-tiet-lich-hen-" + loadedAppointment.maLichHen(),
+                    session.getEmployeeName(),
+                    java.time.LocalDateTime.now(),
+                    List.of("Thông tin", "Giá trị"), rows);
+            new AppointmentSlipPdfService().export(loadedAppointment, target);
+            UIStyle.showSuccess(this, "Đã xuất thành công: " + target.getFileName());
+        } catch (SecurityException | ExportException exception) {
+            UIStyle.showError(this, "Không thể xuất PDF: " + exception.getMessage());
+        }
+    }
+
+    private void addRow(List<List<Object>> rows, String label, Object value) {
+        List<Object> row = new ArrayList<>();
+        row.add(label);
+        row.add(value);
+        rows.add(row);
     }
 
     private boolean canManageAppointment(String doctorId) {

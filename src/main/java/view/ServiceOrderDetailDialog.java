@@ -10,6 +10,9 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Window;
+import java.awt.print.PrinterException;
+import java.io.File;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import javax.swing.BorderFactory;
@@ -18,11 +21,16 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
+import javax.swing.JFileChooser;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 import javax.swing.border.EmptyBorder;
 import model.serviceorder.ServiceOrderDetail;
+import service.export.ExportException;
+import service.export.PrintService;
+import service.export.ServiceOrderPdfService;
 
 final class ServiceOrderDetailDialog extends JDialog {
     private static final DateTimeFormatter DATE =
@@ -31,10 +39,14 @@ final class ServiceOrderDetailDialog extends JDialog {
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final Color CARD_BACKGROUND = new Color(0xFBFCFD);
     private static final Color CARD_HEADER = new Color(0xF2F6F8);
+    private final ServiceOrderDetail detail;
+    private final boolean canExport;
 
     ServiceOrderDetailDialog(Window owner, ServiceOrderDetail detail,
-            Runnable onEdit, Runnable onCancel) {
+            Runnable onEdit, Runnable onCancel, boolean canExport) {
         super(owner, "Chi tiết chỉ định " + detail.maChiDinh(), ModalityType.APPLICATION_MODAL);
+        this.detail = detail;
+        this.canExport = canExport;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(createContent(detail, onEdit, onCancel));
         setMinimumSize(new Dimension(720, 540));
@@ -138,6 +150,16 @@ final class ServiceOrderDetailDialog extends JDialog {
             });
             actions.add(cancel);
         }
+        if (canExport) {
+            JButton pdf = new JButton("PDF");
+            view.component.UIStyle.dangerButton(pdf);
+            pdf.addActionListener(event -> exportPdf());
+            actions.add(pdf);
+            JButton print = new JButton("In");
+            view.component.UIStyle.lightInfoButton(print);
+            print.addActionListener(event -> printDetail());
+            actions.add(print);
+        }
         footer.add(actions, BorderLayout.WEST);
         JPanel closePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 10));
         closePanel.setOpaque(false);
@@ -145,6 +167,56 @@ final class ServiceOrderDetailDialog extends JDialog {
         footer.add(closePanel, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
         return root;
+    }
+
+    private void exportPdf() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new File("chi-tiet-chi-dinh-" + detail.maChiDinh() + ".pdf"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase().endsWith(".pdf")) {
+            target = target.resolveSibling(target.getFileName() + ".pdf");
+        }
+        try {
+            new ServiceOrderPdfService().export(detail, target);
+            view.component.UIStyle.showSuccess(this, "Đã xuất PDF: " + target.getFileName());
+        } catch (ExportException exception) {
+            view.component.UIStyle.showError(this, "Không thể xuất PDF: " + exception.getMessage());
+        }
+    }
+
+    private void printDetail() {
+        JTextArea preview = new JTextArea(formatForPrint());
+        preview.setFont(new Font("Monospaced", Font.PLAIN, 10));
+        preview.setLineWrap(false);
+        try {
+            new PrintService().print(preview);
+        } catch (PrinterException exception) {
+            view.component.UIStyle.showError(this, "Không thể in phiếu chỉ định: "
+                    + exception.getMessage());
+        }
+    }
+
+    private String formatForPrint() {
+        return "PHÒNG KHÁM THU CÚC\n"
+                + "Địa chỉ: Chưa cấu hình\n"
+                + "Số điện thoại: Chưa cấu hình\n\n"
+                + "PHIẾU CHỈ ĐỊNH DỊCH VỤ\n\n"
+                + "Mã lượt khám: " + detail.maLuotKham() + "\n"
+                + "Bệnh nhân: " + safe(detail.tenBenhNhan()) + " ("
+                + safe(detail.maBenhNhan()) + ")\n"
+                + "Ngày sinh: " + date(detail.ngaySinh()) + "\n\n"
+                + "DANH SÁCH DỊCH VỤ\n"
+                + "Mã dịch vụ: " + safe(detail.maDichVu()) + "\n"
+                + "Tên dịch vụ: " + safe(detail.tenDichVu()) + "\n"
+                + "Loại dịch vụ: " + safe(detail.loaiDichVu()) + "\n"
+                + "Nội dung chỉ định: " + safe(detail.ghiChu()) + "\n"
+                + "Bác sĩ chỉ định: " + safe(detail.tenBacSi()) + "\n"
+                + "Ngày thực hiện: " + dateTime(detail.thoiGianThucHien()) + "\n\n"
+                + "Kết quả: " + safe(detail.ketQua()) + "\n\n"
+                + "Bác sĩ chỉ định ký: ____________________________";
     }
 
     private JPanel section(String titleText, String[][] values) {

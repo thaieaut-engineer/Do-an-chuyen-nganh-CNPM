@@ -8,10 +8,13 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.io.File;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -49,6 +52,10 @@ import model.serviceorder.ServiceOrderFilter;
 import model.serviceorder.ServiceOrderListItem;
 import model.serviceorder.ServiceOrderPage;
 import model.serviceorder.ServiceOrderStats;
+import model.report.ReportDocument;
+import service.export.ExcelExportService;
+import service.export.ExportException;
+import service.export.ExportPermissionService;
 
 final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvider {
     private static final Logger LOGGER =
@@ -77,6 +84,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
     private final JButton refreshButton = new JButton("Làm mới");
     private final JButton searchButton = new JButton("Tìm kiếm");
     private final JButton clearButton = new JButton("Xóa bộ lọc");
+    private final JButton exportExcelButton = new JButton("Excel");
     private final JButton createButton = new JButton("+ Tạo chỉ định");
     private final JButton previousButton = new JButton("Trước");
     private final JButton nextButton = new JButton("Sau");
@@ -230,6 +238,10 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         titleBar.add(title, BorderLayout.WEST);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
         actions.setOpaque(false);
+        UIStyle.successButton(exportExcelButton);
+        exportExcelButton.setToolTipText("Xuất toàn bộ danh sách chỉ định theo bộ lọc hiện tại");
+        exportExcelButton.addActionListener(event -> exportServiceOrders());
+        actions.add(exportExcelButton);
         refreshButton.addActionListener(event -> refreshData());
         actions.add(refreshButton);
         createButton.setForeground(Color.WHITE);
@@ -645,7 +657,8 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
                             serviceOrderBUS.canEdit(session, selected)
                                     ? () -> openEditor(selected.maChiDinh()) : null,
                             serviceOrderBUS.canCancel(session, selected)
-                                    ? ServiceOrderPanel.this::cancelSelected : null)
+                                    ? ServiceOrderPanel.this::cancelSelected : null,
+                            session.hasPermission("KHAM_CHIDINH"))
                             .setVisible(true);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -657,6 +670,92 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
                 }
             }
         }.execute();
+    }
+
+    private void exportServiceOrders() {
+        try {
+            new ExportPermissionService().require(session, "KHAM_CHIDINH");
+        } catch (SecurityException exception) {
+            UIStyle.showError(this, exception.getMessage());
+            return;
+        }
+        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
+        chooser.setSelectedFile(new File("danh-sach-chi-dinh-dich-vu.xlsx"));
+        if (chooser.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase().endsWith(".xlsx")) {
+            target = target.resolveSibling(target.getFileName() + ".xlsx");
+        }
+        Path finalTarget = target;
+        ServiceOrderFilter exportFilter = currentFilter(0, 100);
+        setControlsEnabled(false);
+        setMessage("Đang lấy toàn bộ danh sách chỉ định...", MainFrame.MUTED);
+        new SwingWorker<ReportDocument, Void>() {
+            @Override
+            protected ReportDocument doInBackground() throws ServiceOrderException {
+                List<ServiceOrderListItem> allOrders = new ArrayList<>();
+                ServiceOrderPage first = serviceOrderBUS.search(session, exportFilter);
+                allOrders.addAll(first.orders());
+                for (int page = 1; page < first.totalPages(); page++) {
+                    ServiceOrderFilter pageFilter = currentFilter(
+                            exportFilter, page, exportFilter.pageSize());
+                    allOrders.addAll(serviceOrderBUS.search(session, pageFilter).orders());
+                }
+                List<List<Object>> rows = allOrders.stream().map(order -> {
+                    List<Object> row = new ArrayList<>();
+                    row.add(order.maChiDinh());
+                    row.add(order.maLuotKham());
+                    row.add(order.maBenhNhan());
+                    row.add(order.tenBenhNhan());
+                    row.add(order.maDichVu());
+                    row.add(order.tenDichVu());
+                    row.add(order.ghiChu());
+                    row.add(order.tenBacSi());
+                    row.add(order.thoiGianChiDinh());
+                    row.add(statusLabel(order.trangThai()));
+                    return row;
+                }).toList();
+                return new ReportDocument(
+                        "Danh sách chỉ định dịch vụ", "danh-sach-chi-dinh-dich-vu",
+                        session.getEmployeeName(), LocalDateTime.now(),
+                        List.of("Mã chỉ định", "Mã lượt khám", "Mã bệnh nhân", "Bệnh nhân",
+                                "Mã dịch vụ", "Tên dịch vụ", "Nội dung chỉ định", "Bác sĩ chỉ định",
+                                "Ngày thực hiện", "Trạng thái"), rows);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    new ExcelExportService().export(get(), finalTarget);
+                    setMessage("Đã xuất " + finalTarget.getFileName() + ".", MainFrame.MUTED);
+                    UIStyle.showSuccess(ServiceOrderPanel.this,
+                            "Đã xuất thành công: " + finalTarget.getFileName());
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    UIStyle.showError(ServiceOrderPanel.this, "Tác vụ xuất bị gián đoạn.");
+                } catch (ExecutionException | ExportException exception) {
+                    Throwable cause = exception instanceof ExecutionException
+                            ? exception.getCause() : exception;
+                    UIStyle.showError(ServiceOrderPanel.this,
+                            "Không thể xuất Excel: " + cause.getMessage());
+                    LOGGER.log(Level.WARNING, "Service order Excel export failed.", cause);
+                } finally {
+                    setControlsEnabled(true);
+                }
+            }
+        }.execute();
+    }
+
+    private ServiceOrderFilter currentFilter(int page, int pageSize) {
+        ServiceOrderFilter current = currentFilter();
+        return currentFilter(current, page, pageSize);
+    }
+
+    private ServiceOrderFilter currentFilter(ServiceOrderFilter source, int page, int pageSize) {
+        return new ServiceOrderFilter(source.searchText(), source.fromDate(), source.toDate(),
+                source.serviceType(), source.status(), page, pageSize);
     }
 
     private void showOrdersForSelectedVisit() {
@@ -705,7 +804,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
                 try {
                     new ServiceOrderDetailDialog(
                             SwingUtilities.getWindowAncestor(ServiceOrderPanel.this), get(),
-                            null, null)
+                            null, null, session.hasPermission("KHAM_CHIDINH"))
                             .setVisible(true);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -852,6 +951,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         statusFilter.setEnabled(enabled);
         orderTypeFilter.setEnabled(enabled);
         createButton.setEnabled(enabled);
+        exportExcelButton.setEnabled(enabled);
         orderTable.setEnabled(enabled);
         catalogSearch.setEnabled(enabled);
         catalogSearchButton.setEnabled(enabled);

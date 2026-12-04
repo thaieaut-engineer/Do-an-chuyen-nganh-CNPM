@@ -8,10 +8,13 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.io.File;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -23,6 +26,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -47,6 +51,10 @@ import model.medicalrecord.MedicalRecordFilter;
 import model.medicalrecord.MedicalRecordListItem;
 import model.medicalrecord.MedicalRecordPage;
 import model.medicalrecord.MedicalRecordStats;
+import model.report.ReportDocument;
+import service.export.ExcelExportService;
+import service.export.ExportException;
+import service.export.ExportPermissionService;
 
 final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvider {
     private static final Logger LOGGER =
@@ -74,6 +82,7 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
     private final JButton refreshButton = new JButton("Làm mới");
     private final JButton searchButton = new JButton("Tìm kiếm");
     private final JButton clearButton = new JButton("Xóa bộ lọc");
+    private final JButton exportExcelButton = new JButton("Excel");
     private final JButton createButton = new JButton("+ Tạo phiếu khám");
     private final JButton previousButton = new JButton("Trước");
     private final JButton nextButton = new JButton("Sau");
@@ -244,6 +253,10 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
         titleBar.add(title, BorderLayout.WEST);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
+        UIStyle.successButton(exportExcelButton);
+        exportExcelButton.setToolTipText("Xuất toàn bộ phiếu khám theo bộ lọc hiện tại");
+        exportExcelButton.addActionListener(event -> exportMedicalRecords());
+        actions.add(exportExcelButton);
         refreshButton.addActionListener(event -> refreshData());
         actions.add(refreshButton);
         createButton.setForeground(Color.WHITE);
@@ -558,7 +571,8 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
                     new MedicalRecordDetailDialog(
                             SwingUtilities.getWindowAncestor(MedicalRecordPanel.this), detail,
                             recordBUS.canEdit(session, selected)
-                                    ? () -> openEditor(selected.maPhieuKham()) : null)
+                                    ? () -> openEditor(selected.maPhieuKham()) : null,
+                            session.hasPermission("KHAM_HOSO"))
                             .setVisible(true);
                     setMessage(" ", MainFrame.MUTED);
                 } catch (InterruptedException exception) {
@@ -571,6 +585,95 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
                 }
             }
         }.execute();
+    }
+
+    private void exportMedicalRecords() {
+        try {
+            new ExportPermissionService().require(session, "KHAM_HOSO");
+        } catch (SecurityException exception) {
+            UIStyle.showError(this, exception.getMessage());
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new File("danh-sach-phieu-kham.xlsx"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase().endsWith(".xlsx")) {
+            target = target.resolveSibling(target.getFileName() + ".xlsx");
+        }
+        Path finalTarget = target;
+        MedicalRecordFilter exportFilter = currentFilter(0, 100);
+        setControlsEnabled(false);
+        setMessage("Đang lấy toàn bộ phiếu khám theo bộ lọc...", MainFrame.MUTED);
+        new SwingWorker<ReportDocument, Void>() {
+            @Override
+            protected ReportDocument doInBackground() throws MedicalRecordException {
+                List<MedicalRecordListItem> allRecords = new ArrayList<>();
+                MedicalRecordPage first = recordBUS.search(session, exportFilter);
+                allRecords.addAll(first.records());
+                for (int page = 1; page < first.totalPages(); page++) {
+                    MedicalRecordFilter pageFilter = currentFilter(
+                            exportFilter, page, exportFilter.pageSize());
+                    allRecords.addAll(recordBUS.search(session, pageFilter).records());
+                }
+                List<List<Object>> rows = allRecords.stream().map(record -> {
+                    List<Object> row = new ArrayList<>();
+                    row.add(record.maPhieuKham());
+                    row.add(record.maLuotKham());
+                    row.add(record.maBenhNhan());
+                    row.add(record.tenBenhNhan());
+                    row.add(record.tenBacSi());
+                    row.add(record.tenChuyenKhoa());
+                    row.add(record.thoiGianLap());
+                    row.add(statusLabel(record.trangThai()));
+                    return row;
+                }).toList();
+                return new ReportDocument(
+                        "Danh sách phiếu khám", "danh-sach-phieu-kham",
+                        session.getEmployeeName(), LocalDateTime.now(),
+                        List.of("Mã phiếu", "Mã lượt", "Mã bệnh nhân", "Bệnh nhân",
+                                "Bác sĩ", "Chuyên khoa", "Ngày lập", "Trạng thái"), rows);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    new ExcelExportService().export(get(), finalTarget);
+                    setMessage("Đã xuất " + finalTarget.getFileName() + ".", MainFrame.MUTED);
+                    UIStyle.showSuccess(MedicalRecordPanel.this,
+                            "Đã xuất thành công: " + finalTarget.getFileName());
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    UIStyle.showError(MedicalRecordPanel.this, "Tác vụ xuất bị gián đoạn.");
+                } catch (ExecutionException | ExportException exception) {
+                    Throwable cause = exception instanceof ExecutionException
+                            ? exception.getCause() : exception;
+                    UIStyle.showError(MedicalRecordPanel.this,
+                            "Không thể xuất Excel: " + cause.getMessage());
+                    LOGGER.log(Level.WARNING, "Medical record Excel export failed.", cause);
+                } finally {
+                    setControlsEnabled(true);
+                }
+            }
+        }.execute();
+    }
+
+    private MedicalRecordFilter currentFilter(int page, int pageSize) {
+        LocalDate from = dateFilterEnabled.isSelected() ? dateValue(fromDate) : null;
+        LocalDate to = dateFilterEnabled.isSelected() ? dateValue(toDate) : null;
+        StatusChoice status = (StatusChoice) statusFilter.getSelectedItem();
+        DoctorChoice doctor = (DoctorChoice) doctorFilter.getSelectedItem();
+        SpecialtyChoice specialty = (SpecialtyChoice) specialtyFilter.getSelectedItem();
+        return new MedicalRecordFilter(searchField.getText(), from, to,
+                status == null ? "" : status.code(), doctor == null ? "" : doctor.id(),
+                specialty == null ? "" : specialty.id(), page, pageSize);
+    }
+
+    private MedicalRecordFilter currentFilter(MedicalRecordFilter source, int page, int pageSize) {
+        return new MedicalRecordFilter(source.searchText(), source.fromDate(), source.toDate(),
+                source.status(), source.doctorId(), source.specialtyId(), page, pageSize);
     }
 
     private void openEditor(Long recordId) {
@@ -653,6 +756,7 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
         searchButton.setEnabled(enabled);
         clearButton.setEnabled(enabled);
         refreshButton.setEnabled(enabled);
+        exportExcelButton.setEnabled(enabled);
         createButton.setEnabled(enabled);
         dateFilterEnabled.setEnabled(enabled);
         statusFilter.setEnabled(enabled);

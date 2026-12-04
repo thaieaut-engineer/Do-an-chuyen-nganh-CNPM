@@ -9,10 +9,13 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.io.File;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -21,6 +24,7 @@ import java.util.logging.Logger;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -46,6 +50,10 @@ import model.appointment.AppointmentSpecialty;
 import model.appointment.AppointmentStats;
 import model.appointment.LichHen;
 import model.auth.AuthenticatedSession;
+import model.report.ReportDocument;
+import service.export.ExcelExportService;
+import service.export.ExportException;
+import service.export.ExportPermissionService;
 import view.component.UIStyle;
 
 final class AppointmentPanel extends JPanel implements FunctionStatisticsProvider {
@@ -80,6 +88,7 @@ final class AppointmentPanel extends JPanel implements FunctionStatisticsProvide
     private final JButton confirmButton = new JButton("Xác nhận");
     private final JButton cancelButton = new JButton("Hủy lịch");
     private final JButton noShowButton = new JButton("Đánh dấu vắng");
+    private final JButton exportExcelButton = new JButton("Excel");
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new Object[]{"Mã lịch", "Thời gian hẹn", "Bệnh nhân", "Điện thoại",
                 "Bác sĩ", "Chuyên khoa", "Trạng thái"}, 0) {
@@ -247,6 +256,10 @@ final class AppointmentPanel extends JPanel implements FunctionStatisticsProvide
         root.setOpaque(false);
         JPanel pageActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         pageActions.setOpaque(false);
+        UIStyle.successButton(exportExcelButton);
+        exportExcelButton.setToolTipText("Xuất toàn bộ lịch hẹn theo bộ lọc hiện tại");
+        exportExcelButton.addActionListener(event -> exportAppointments());
+        pageActions.add(exportExcelButton);
         refreshButton.addActionListener(event -> refreshData());
         UIStyle.secondaryButton(refreshButton);
         pageActions.add(refreshButton);
@@ -546,6 +559,10 @@ final class AppointmentPanel extends JPanel implements FunctionStatisticsProvide
     }
 
     private AppointmentFilter createFilter() {
+        return createFilter(currentPage);
+    }
+
+    private AppointmentFilter createFilter(int page) {
         LocalDate from = null;
         LocalDate to = null;
         DateChoice choice = (DateChoice) dateFilter.getSelectedItem();
@@ -569,7 +586,7 @@ final class AppointmentPanel extends JPanel implements FunctionStatisticsProvide
                 status == null ? "" : status.code(),
                 doctor == null ? "" : doctor.id(),
                 specialty == null ? "" : specialty.id(),
-                currentPage, PAGE_SIZE);
+                page, PAGE_SIZE);
     }
 
     private void populateTable(AppointmentPage page) {
@@ -611,6 +628,83 @@ final class AppointmentPanel extends JPanel implements FunctionStatisticsProvide
         refreshButton.setEnabled(enabled);
         clearFiltersButton.setEnabled(enabled);
         addButton.setEnabled(enabled && canManage());
+        exportExcelButton.setEnabled(enabled);
+    }
+
+    private void exportAppointments() {
+        try {
+            new ExportPermissionService().require(session, "LH_QUANLY");
+        } catch (SecurityException exception) {
+            UIStyle.showError(this, exception.getMessage());
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new File("danh-sach-lich-hen.xlsx"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.getFileName().toString().toLowerCase().endsWith(".xlsx")) {
+            target = target.resolveSibling(target.getFileName() + ".xlsx");
+        }
+        Path finalTarget = target;
+        AppointmentFilter exportFilter = createFilter(0);
+        setPagingEnabled(false);
+        message.setText("Đang lấy toàn bộ lịch hẹn theo bộ lọc...");
+        new SwingWorker<ReportDocument, Void>() {
+            @Override
+            protected ReportDocument doInBackground() throws AppointmentException {
+                List<LichHen> appointments = new ArrayList<>();
+                AppointmentPage first = appointmentBUS.search(session, exportFilter);
+                appointments.addAll(first.appointments());
+                for (int page = 1; page < first.totalPages(); page++) {
+                    AppointmentFilter pageFilter = new AppointmentFilter(
+                            exportFilter.searchText(), exportFilter.fromDate(), exportFilter.toDate(),
+                            exportFilter.status(), exportFilter.doctorId(), exportFilter.specialtyId(),
+                            page, exportFilter.pageSize());
+                    appointments.addAll(appointmentBUS.search(session, pageFilter).appointments());
+                }
+                List<List<Object>> rows = appointments.stream().map(appointment -> {
+                    List<Object> row = new ArrayList<>();
+                    row.add(appointment.maLichHen());
+                    row.add(appointment.thoiGianHen());
+                    row.add(appointment.maBenhNhan());
+                    row.add(appointment.tenBenhNhan());
+                    row.add(appointment.soDienThoaiBenhNhan());
+                    row.add(appointment.tenBacSi());
+                    row.add(appointment.tenChuyenKhoa());
+                    row.add(statusLabel(appointment.trangThai()));
+                    return row;
+                }).toList();
+                return new ReportDocument(
+                        "Danh sách lịch hẹn", "danh-sach-lich-hen",
+                        session.getEmployeeName(), LocalDateTime.now(),
+                        List.of("Mã lịch", "Thời gian hẹn", "Mã bệnh nhân", "Bệnh nhân",
+                                "Điện thoại", "Bác sĩ", "Chuyên khoa", "Trạng thái"), rows);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    new ExcelExportService().export(get(), finalTarget);
+                    message.setText("Đã xuất " + finalTarget.getFileName() + ".");
+                    UIStyle.showSuccess(AppointmentPanel.this,
+                            "Đã xuất thành công: " + finalTarget.getFileName());
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    UIStyle.showError(AppointmentPanel.this, "Tác vụ xuất bị gián đoạn.");
+                } catch (ExecutionException | ExportException exception) {
+                    Throwable cause = exception instanceof ExecutionException
+                            ? exception.getCause() : exception;
+                    UIStyle.showError(AppointmentPanel.this,
+                            "Không thể xuất Excel: " + cause.getMessage());
+                    LOGGER.log(Level.WARNING, "Appointment Excel export failed.", cause);
+                } finally {
+                    setPagingEnabled(true);
+                    updateActions();
+                }
+            }
+        }.execute();
     }
 
     private long selectedAppointmentId() {
