@@ -231,8 +231,10 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         UIStyle.comboBox(doctorFilter);
         UIStyle.secondaryButton(clearButton);
         secondaryRow.add(statusFilter);
-        secondaryRow.add(specialtyFilter);
-        secondaryRow.add(doctorFilter);
+        if (!isDoctor()) {
+            secondaryRow.add(specialtyFilter);
+            secondaryRow.add(doctorFilter);
+        }
         secondaryRow.add(clearButton);
         filters.add(secondaryRow);
         card.add(filters, BorderLayout.CENTER);
@@ -460,7 +462,7 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
                     from,
                     to,
                     status == null ? "" : status.code(),
-                    doctor == null ? "" : doctor.id(),
+                    isDoctor() ? session.getEmployeeId() : (doctor == null ? "" : doctor.id()),
                     specialty == null ? "" : specialty.id(),
                     currentPage,
                     PAGE_SIZE);
@@ -692,7 +694,7 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
                 try {
                     new ServiceOrderDetailDialog(
                             javax.swing.SwingUtilities.getWindowAncestor(VisitPanel.this),
-                            get(), null, null, session.hasPermission("KHAM_CHIDINH"))
+                            get(), null, null, null, session.hasPermission("KHAM_CHIDINH"))
                             .setVisible(true);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -765,6 +767,10 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         }
         currentPage = 0;
         loadCurrentPage();
+    }
+
+    private boolean isDoctor() {
+        return session.hasRole("VT-BACSI");
     }
 
     private void configureDateSpinner(JSpinner spinner) {

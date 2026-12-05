@@ -163,6 +163,33 @@ public final class PhieuKhamBUS {
         }
     }
 
+    public void sign(AuthenticatedSession session, long recordId)
+            throws MedicalRecordException {
+        requireAccess(session);
+        if (recordId <= 0) {
+            throw new MedicalRecordException("Mã phiếu khám không hợp lệ.");
+        }
+        try {
+            recordDAO.sign(
+                    recordId,
+                    session.getEmployeeId(),
+                    session.getAccountId(),
+                    canManageAnyDoctor(session));
+        } catch (MedicalRecordDAOException exception) {
+            throw new MedicalRecordException(exception.getMessage(), exception);
+        }
+    }
+
+    public boolean canSign(AuthenticatedSession session, MedicalRecordDetail record) {
+        return session != null && session.isActive()
+                && session.hasPermission("KHAM_HOSO")
+                && record != null && "Nhap".equals(record.trangThaiPhieu())
+                && ("DangKham".equals(record.trangThaiLuotKham())
+                || "ChoKetQua".equals(record.trangThaiLuotKham()))
+                && (canManageAnyDoctor(session)
+                || session.getEmployeeId().equals(record.maNhanVien()));
+    }
+
     public boolean canEdit(AuthenticatedSession session, MedicalRecordListItem record) {
         return session != null && session.isActive()
                 && session.hasPermission("KHAM_HOSO")

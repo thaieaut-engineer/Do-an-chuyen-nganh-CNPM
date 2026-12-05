@@ -48,19 +48,19 @@ final class PrescriptionDetailDialog extends JDialog {
     private final boolean canExport;
 
     PrescriptionDetailDialog(Window owner, PrescriptionDetail detail,
-            Runnable onEdit, Runnable onCancel, boolean canExport) {
+            Runnable onEdit, Runnable onCancel, Runnable onSign, boolean canExport) {
         super(owner, "Chi tiết đơn thuốc " + detail.maDonThuoc(), ModalityType.APPLICATION_MODAL);
         this.detail = detail;
         this.canExport = canExport;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setContentPane(createContent(detail, onEdit, onCancel));
+        setContentPane(createContent(detail, onEdit, onCancel, onSign));
         setMinimumSize(new Dimension(760, 520));
         setSize(900, 620);
         setLocationRelativeTo(null);
     }
 
     private JPanel createContent(PrescriptionDetail detail,
-            Runnable onEdit, Runnable onCancel) {
+            Runnable onEdit, Runnable onCancel, Runnable onSign) {
         JPanel root = new JPanel(new BorderLayout(0, 12));
         root.setBackground(Color.WHITE);
         root.setBorder(new EmptyBorder(18, 22, 16, 22));
@@ -177,6 +177,21 @@ final class PrescriptionDetailDialog extends JDialog {
             view.component.UIStyle.dangerButton(cancel);
             cancel.addActionListener(event -> { dispose(); onCancel.run(); });
             actions.add(cancel);
+        }
+        if (onSign != null) {
+            JButton sign = new JButton("Ký đơn");
+            view.component.UIStyle.primaryButton(sign);
+            sign.addActionListener(event -> {
+                if (javax.swing.JOptionPane.showConfirmDialog(
+                        this, "Xác nhận ký đơn thuốc? Sau khi ký sẽ không thể chỉnh sửa.",
+                        "Ký đơn thuốc", javax.swing.JOptionPane.YES_NO_OPTION)
+                        != javax.swing.JOptionPane.YES_OPTION) {
+                    return;
+                }
+                dispose();
+                onSign.run();
+            });
+            actions.add(sign);
         }
         JButton close = new JButton("Đóng");
         view.component.UIStyle.secondaryButton(close);

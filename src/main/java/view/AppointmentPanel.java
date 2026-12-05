@@ -296,13 +296,17 @@ final class AppointmentPanel extends JPanel implements FunctionStatisticsProvide
         specialtyFilter.addItem(new SpecialtyChoice("", "Tất cả chuyên khoa"));
         specialtyFilter.setPreferredSize(new Dimension(180, 34));
         UIStyle.comboBox(specialtyFilter);
-        secondaryFilters.add(specialtyFilter);
+        if (!isDoctor()) {
+            secondaryFilters.add(specialtyFilter);
+        }
         doctorFilter.addItem(new DoctorChoice("", "Tất cả bác sĩ", ""));
         doctorFilter.setPreferredSize(new Dimension(165, 34));
         UIStyle.comboBox(doctorFilter);
         clearFiltersButton.addActionListener(event -> clearFilters());
         UIStyle.secondaryButton(clearFiltersButton);
-        secondaryFilters.add(doctorFilter);
+        if (!isDoctor()) {
+            secondaryFilters.add(doctorFilter);
+        }
         secondaryFilters.add(clearFiltersButton);
         filters.add(secondaryFilters);
 
@@ -508,6 +512,10 @@ final class AppointmentPanel extends JPanel implements FunctionStatisticsProvide
         loadAppointments();
     }
 
+    private boolean isDoctor() {
+        return session.hasRole("VT-BACSI");
+    }
+
     private void loadAppointments() {
         if (loading) {
             reloadAfterLoad = true;
@@ -584,7 +592,7 @@ final class AppointmentPanel extends JPanel implements FunctionStatisticsProvide
         return new AppointmentFilter(
                 searchField.getText().trim(), from, to,
                 status == null ? "" : status.code(),
-                doctor == null ? "" : doctor.id(),
+                isDoctor() ? session.getEmployeeId() : (doctor == null ? "" : doctor.id()),
                 specialty == null ? "" : specialty.id(),
                 page, PAGE_SIZE);
     }

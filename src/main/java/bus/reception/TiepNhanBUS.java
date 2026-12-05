@@ -107,7 +107,7 @@ public final class TiepNhanBUS {
 
     public long receivePatient(AuthenticatedSession session, long appointmentId) throws TiepNhanException {
         requireAccess(session);
-        if (!session.hasPermission("BN_SUA") && !session.hasPermission("KHAM_HOSO")) {
+        if (!session.hasPermission("KHAM_HOSO")) {
             throw new TiepNhanException("Bạn không có quyền tiếp nhận bệnh nhân.");
         }
         if (appointmentId <= 0) {

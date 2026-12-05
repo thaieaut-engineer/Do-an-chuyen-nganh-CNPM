@@ -52,13 +52,17 @@ public final class LuotKhamBUS {
                     filter.fromDate(),
                     filter.toDate(),
                     normalize(filter.status()),
-                    normalize(filter.doctorId()),
+                    isDoctor(session) ? session.getEmployeeId() : normalize(filter.doctorId()),
                     normalize(filter.specialtyId()),
                     filter.page(),
                     filter.pageSize()));
         } catch (VisitDAOException exception) {
             throw new VisitException(exception.getMessage(), exception);
         }
+    }
+
+    private boolean isDoctor(AuthenticatedSession session) {
+        return session != null && session.hasRole("VT-BACSI");
     }
 
     public List<String> getStatuses(AuthenticatedSession session) throws VisitException {

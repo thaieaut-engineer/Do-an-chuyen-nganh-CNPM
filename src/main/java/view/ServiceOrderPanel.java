@@ -658,6 +658,8 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
                                     ? () -> openEditor(selected.maChiDinh()) : null,
                             serviceOrderBUS.canCancel(session, selected)
                                     ? ServiceOrderPanel.this::cancelSelected : null,
+                            serviceOrderBUS.canComplete(session, get())
+                                    ? () -> completeSelected(selected.maChiDinh()) : null,
                             session.hasPermission("KHAM_CHIDINH"))
                             .setVisible(true);
                 } catch (InterruptedException exception) {
@@ -804,7 +806,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
                 try {
                     new ServiceOrderDetailDialog(
                             SwingUtilities.getWindowAncestor(ServiceOrderPanel.this), get(),
-                            null, null, session.hasPermission("KHAM_CHIDINH"))
+                            null, null, null, session.hasPermission("KHAM_CHIDINH"))
                             .setVisible(true);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -877,6 +879,39 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
                     if (!reloading) {
                         setControlsEnabled(true);
                     }
+                }
+            }
+        }.execute();
+    }
+
+    private void completeSelected(long orderId) {
+        String result = JOptionPane.showInputDialog(
+                this, "Nhập kết quả thực hiện (có thể để trống):", "Hoàn tất chỉ định",
+                JOptionPane.QUESTION_MESSAGE);
+        if (result == null) {
+            return;
+        }
+        setControlsEnabled(false);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws ServiceOrderException {
+                serviceOrderBUS.complete(session, orderId, result.trim());
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    setMessage("Đã hoàn tất chỉ định " + orderId + ".", new Color(35, 130, 80));
+                    loadOrders();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    setControlsEnabled(true);
+                    showError("Hoàn tất chỉ định bị gián đoạn.", exception);
+                } catch (ExecutionException exception) {
+                    setControlsEnabled(true);
+                    showError("Không thể hoàn tất chỉ định.", exception.getCause());
                 }
             }
         }.execute();

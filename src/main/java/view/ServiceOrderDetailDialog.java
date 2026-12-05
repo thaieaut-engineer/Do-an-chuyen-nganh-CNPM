@@ -43,19 +43,19 @@ final class ServiceOrderDetailDialog extends JDialog {
     private final boolean canExport;
 
     ServiceOrderDetailDialog(Window owner, ServiceOrderDetail detail,
-            Runnable onEdit, Runnable onCancel, boolean canExport) {
+            Runnable onEdit, Runnable onCancel, Runnable onComplete, boolean canExport) {
         super(owner, "Chi tiết chỉ định " + detail.maChiDinh(), ModalityType.APPLICATION_MODAL);
         this.detail = detail;
         this.canExport = canExport;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setContentPane(createContent(detail, onEdit, onCancel));
+        setContentPane(createContent(detail, onEdit, onCancel, onComplete));
         setMinimumSize(new Dimension(720, 540));
         setSize(820, 650);
         setLocationRelativeTo(null);
     }
 
     private JPanel createContent(ServiceOrderDetail detail,
-            Runnable onEdit, Runnable onCancel) {
+            Runnable onEdit, Runnable onCancel, Runnable onComplete) {
         JPanel root = new JPanel(new BorderLayout(0, 12));
         root.setBackground(Color.WHITE);
         root.setBorder(new EmptyBorder(18, 22, 16, 22));
@@ -149,6 +149,15 @@ final class ServiceOrderDetailDialog extends JDialog {
                 onCancel.run();
             });
             actions.add(cancel);
+        }
+        if (onComplete != null) {
+            JButton complete = new JButton("Hoàn tất");
+            view.component.UIStyle.primaryButton(complete);
+            complete.addActionListener(event -> {
+                dispose();
+                onComplete.run();
+            });
+            actions.add(complete);
         }
         if (canExport) {
             JButton pdf = new JButton("PDF");

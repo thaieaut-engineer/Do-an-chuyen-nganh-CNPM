@@ -169,35 +169,29 @@ final class ReceptionPanel extends JPanel {
                 BorderFactory.createLineBorder(MainFrame.BORDER),
                 new EmptyBorder(14, 16, 14, 16)));
 
-        JPanel top = new JPanel(new BorderLayout(10, 0));
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         top.setOpaque(false);
         searchField.putClientProperty("JTextField.placeholderText", "Mã lịch, mã bệnh nhân, tên, số điện thoại");
-        top.add(searchField, BorderLayout.CENTER);
+        searchField.setPreferredSize(new Dimension(400, 36));
+        top.add(searchField);
         JButton searchButton = new JButton("Tìm kiếm");
         searchButton.addActionListener(event -> reloadData());
-        top.add(searchButton, BorderLayout.EAST);
-        card.add(top, BorderLayout.NORTH);
-
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        bottom.setOpaque(false);
+        top.add(searchButton);
         JLabel dateLabel = new JLabel("Ngày");
         dateLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        bottom.add(dateLabel);
-        appointmentDate.setPreferredSize(new Dimension(120, 32));
-        bottom.add(appointmentDate);
+        top.add(dateLabel);
+        appointmentDate.setPreferredSize(new Dimension(110, 32));
+        top.add(appointmentDate);
         JLabel statusLabel = new JLabel("Trạng thái");
         statusLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        bottom.add(statusLabel);
-        statusFilter.setPreferredSize(new Dimension(145, 32));
-        bottom.add(statusFilter);
-        JLabel doctorLabel = new JLabel("Bác sĩ");
-        doctorLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        bottom.add(doctorLabel);
-        doctorFilter.setPreferredSize(new Dimension(180, 32));
-        bottom.add(doctorFilter);
-        bottom.add(receiveButton);
+        top.add(statusLabel);
+        statusFilter.setPreferredSize(new Dimension(130, 32));
+        top.add(statusFilter);
+        top.add(receiveButton);
         receiveButton.addActionListener(event -> openSelectedReception());
-        card.add(bottom, BorderLayout.SOUTH);
+        appointmentDate.addChangeListener(event -> reloadData());
+        statusFilter.addActionListener(event -> reloadData());
+        card.add(top, BorderLayout.NORTH);
         return card;
     }
 
@@ -216,6 +210,11 @@ final class ReceptionPanel extends JPanel {
         appointmentTable.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         appointmentTable.setBackground(Color.WHITE);
         appointmentTable.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        appointmentTable.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
+        int[] appointmentWidths = {75, 75, 145, 100, 140, 120, 135, 110};
+        for (int i = 0; i < appointmentWidths.length; i++) {
+            appointmentTable.getColumnModel().getColumn(i).setPreferredWidth(appointmentWidths[i]);
+        }
         appointmentTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 receiveButton.setEnabled(appointmentTable.getSelectedRow() >= 0);
@@ -224,6 +223,7 @@ final class ReceptionPanel extends JPanel {
 
         JScrollPane scroll = new JScrollPane(appointmentTable);
         scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scroll.setPreferredSize(new Dimension(0, 260));
         panel.add(scroll, BorderLayout.CENTER);
         return panel;
@@ -244,8 +244,14 @@ final class ReceptionPanel extends JPanel {
         visitTable.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         visitTable.setBackground(Color.WHITE);
         visitTable.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        visitTable.setAutoResizeMode(javax.swing.JTable.AUTO_RESIZE_ALL_COLUMNS);
+        int[] visitWidths = {75, 75, 75, 145, 140, 135, 110};
+        for (int i = 0; i < visitWidths.length; i++) {
+            visitTable.getColumnModel().getColumn(i).setPreferredWidth(visitWidths[i]);
+        }
         JScrollPane scroll = new JScrollPane(visitTable);
         scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
         scroll.setPreferredSize(new Dimension(0, 180));
         panel.add(scroll, BorderLayout.CENTER);
         return panel;
@@ -436,8 +442,7 @@ final class ReceptionPanel extends JPanel {
     }
 
     private String selectedDoctorId() {
-        DoctorChoice selected = (DoctorChoice) doctorFilter.getSelectedItem();
-        return selected == null ? "" : selected.id();
+        return "";
     }
 
     private String formatDateTime(LocalDateTime time) {

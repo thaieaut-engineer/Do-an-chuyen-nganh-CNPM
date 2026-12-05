@@ -188,7 +188,10 @@ BEGIN TRY
     FROM (VALUES
         ('BN_XEM', N'Xem hồ sơ bệnh nhân', N'Bệnh nhân', N'Tra cứu hồ sơ bệnh nhân'),
         ('BN_SUA', N'Tạo và cập nhật hồ sơ', N'Bệnh nhân', N'Tiếp nhận và cập nhật thông tin bệnh nhân'),
+        ('TIEPNHAN_BENHNHAN', N'Tiếp nhận bệnh nhân', N'Tiếp nhận', N'Ghi nhận bệnh nhân đến khám theo lịch hẹn'),
         ('LH_QUANLY', N'Quản lý lịch hẹn', N'Lịch hẹn', N'Tạo, xác nhận và cập nhật lịch hẹn'),
+        ('LH_HUY_CUA_MINH', N'Hủy lịch hẹn của mình', N'Lịch hẹn', N'Bác sĩ chỉ được hủy lịch hẹn do mình phụ trách'),
+        ('LH_XULY_CUA_MINH', N'Xử lý lịch hẹn của mình', N'Lịch hẹn', N'Bác sĩ được xác nhận và đánh dấu vắng lịch hẹn do mình phụ trách'),
         ('KHAM_HOSO', N'Quản lý hồ sơ khám', N'Khám bệnh', N'Lập và cập nhật phiếu khám'),
         ('KHAM_CHIDINH', N'Tạo chỉ định dịch vụ', N'Khám bệnh', N'Chỉ định dịch vụ cận lâm sàng'),
         ('DONTHUOC_KE', N'Kê đơn thuốc', N'Dược', N'Tạo đơn thuốc cho lượt khám'),
@@ -200,6 +203,7 @@ BEGIN TRY
         ('THANHTOAN_THU', N'Tiếp nhận thanh toán', N'Viện phí', N'Ghi nhận giao dịch thanh toán'),
         ('NHANSU_XEM', N'Xem danh sách nhân sự', N'Nhân sự', N'Tra cứu hồ sơ nhân viên'),
         ('NHANSU_SUA', N'Quản lý nhân sự', N'Nhân sự', N'Tạo và cập nhật hồ sơ nhân viên'),
+        ('LICH_PHANCONG', N'Phân công lịch làm việc', N'Nhân sự', N'Phân công và hủy lịch làm việc của bác sĩ'),
         ('THIETBI_QUANLY', N'Quản lý thiết bị', N'Thiết bị', N'Theo dõi thiết bị và bảo trì'),
         ('BAOCAO_XEM', N'Xem báo cáo', N'Báo cáo', N'Tra cứu báo cáo vận hành'),
         ('TAIKHOAN_QUANLY', N'Quản lý tài khoản', N'Quản trị', N'Tạo tài khoản và phân quyền'),
@@ -214,23 +218,29 @@ BEGIN TRY
     DELETE FROM VaiTroQuyen
     WHERE MaVaiTro = 'VT-KHO' AND MaQuyen = 'DONTHUOC_KE';
 
+    DELETE FROM VaiTroQuyen
+    WHERE MaVaiTro = 'VT-LETAN' AND MaQuyen = 'TIEPNHAN_BENHNHAN';
+
+    DELETE FROM VaiTroQuyen
+    WHERE MaVaiTro = 'VT-BACSI' AND MaQuyen = 'LH_QUANLY';
+
     INSERT INTO VaiTroQuyen (MaVaiTro, MaQuyen)
     SELECT v.MaVaiTro, v.MaQuyen
     FROM (VALUES
-        ('VT-ADMIN', 'BN_XEM'), ('VT-ADMIN', 'BN_SUA'), ('VT-ADMIN', 'LH_QUANLY'),
+        ('VT-ADMIN', 'BN_XEM'), ('VT-ADMIN', 'BN_SUA'), ('VT-ADMIN', 'TIEPNHAN_BENHNHAN'), ('VT-ADMIN', 'LH_QUANLY'),
         ('VT-ADMIN', 'KHAM_HOSO'), ('VT-ADMIN', 'KHAM_CHIDINH'), ('VT-ADMIN', 'DONTHUOC_KE'),
         ('VT-ADMIN', 'KHO_XEM'), ('VT-ADMIN', 'KHO_NHAP'), ('VT-ADMIN', 'KHO_XUAT'),
         ('VT-ADMIN', 'VIENPHI_TINH'), ('VT-ADMIN', 'HOADON_QUANLY'), ('VT-ADMIN', 'THANHTOAN_THU'),
-        ('VT-ADMIN', 'NHANSU_XEM'), ('VT-ADMIN', 'NHANSU_SUA'), ('VT-ADMIN', 'THIETBI_QUANLY'),
+        ('VT-ADMIN', 'NHANSU_XEM'), ('VT-ADMIN', 'NHANSU_SUA'), ('VT-ADMIN', 'LICH_PHANCONG'), ('VT-ADMIN', 'THIETBI_QUANLY'),
         ('VT-ADMIN', 'BAOCAO_XEM'), ('VT-ADMIN', 'TAIKHOAN_QUANLY'), ('VT-ADMIN', 'CAUHINH_QUANLY'),
         ('VT-ADMIN', 'NHATKY_XEM'),
         ('VT-LETAN', 'BN_XEM'), ('VT-LETAN', 'BN_SUA'), ('VT-LETAN', 'LH_QUANLY'),
-        ('VT-BACSI', 'BN_XEM'), ('VT-BACSI', 'LH_QUANLY'), ('VT-BACSI', 'KHAM_HOSO'),
+        ('VT-BACSI', 'BN_XEM'), ('VT-BACSI', 'LH_HUY_CUA_MINH'), ('VT-BACSI', 'LH_XULY_CUA_MINH'), ('VT-BACSI', 'KHAM_HOSO'),
         ('VT-BACSI', 'KHAM_CHIDINH'), ('VT-BACSI', 'DONTHUOC_KE'),
         ('VT-KHO', 'KHO_XEM'), ('VT-KHO', 'KHO_NHAP'), ('VT-KHO', 'KHO_XUAT'),
         ('VT-THUNGAN', 'BN_XEM'), ('VT-THUNGAN', 'VIENPHI_TINH'),
         ('VT-THUNGAN', 'HOADON_QUANLY'), ('VT-THUNGAN', 'THANHTOAN_THU'),
-        ('VT-QUANLY', 'BN_XEM'), ('VT-QUANLY', 'LH_QUANLY'), ('VT-QUANLY', 'NHANSU_XEM'),
+        ('VT-QUANLY', 'BN_XEM'), ('VT-QUANLY', 'LH_QUANLY'), ('VT-QUANLY', 'NHANSU_XEM'), ('VT-QUANLY', 'LICH_PHANCONG'),
         ('VT-QUANLY', 'THIETBI_QUANLY'), ('VT-QUANLY', 'BAOCAO_XEM')
     ) v(MaVaiTro, MaQuyen)
     WHERE NOT EXISTS (
@@ -252,10 +262,31 @@ BEGIN TRY
     JOIN @AccountSeed s ON s.TenDangNhap = a.TenDangNhap
     WHERE a.MatKhauHash = @InvalidPasswordMarker;
 
+    -- TaiKhoan có khóa duy nhất trên MaNhanVien. Nếu tài khoản seed đã tồn tại
+    -- với tên đăng nhập cũ thì cập nhật lại thay vì chèn trùng NV011.
+    UPDATE a
+    SET TenDangNhap = s.TenDangNhap,
+        MatKhauHash = s.MatKhauHash,
+        EmailKhoiPhuc = s.EmailKhoiPhuc,
+        TrangThai = N'HoatDong'
+    FROM TaiKhoan a
+    JOIN @AccountSeed s ON s.MaNhanVien = a.MaNhanVien
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM TaiKhoan conflict
+        WHERE conflict.TenDangNhap = s.TenDangNhap
+          AND conflict.MaTaiKhoan <> a.MaTaiKhoan
+    );
+
     INSERT INTO TaiKhoan (TenDangNhap, MatKhauHash, MaNhanVien, EmailKhoiPhuc, TrangThai)
     SELECT s.TenDangNhap, s.MatKhauHash, s.MaNhanVien, s.EmailKhoiPhuc, N'HoatDong'
     FROM @AccountSeed s
-    WHERE NOT EXISTS (SELECT 1 FROM TaiKhoan a WHERE a.TenDangNhap = s.TenDangNhap);
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM TaiKhoan a
+        WHERE a.TenDangNhap = s.TenDangNhap
+           OR a.MaNhanVien = s.MaNhanVien
+    );
 
     INSERT INTO TaiKhoanVaiTro (MaTaiKhoan, MaVaiTro, NguoiGan)
     SELECT a.MaTaiKhoan, v.MaVaiTro, adminAccount.MaTaiKhoan

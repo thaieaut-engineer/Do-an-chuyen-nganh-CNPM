@@ -394,6 +394,58 @@ public final class ServiceOrderDAO {
         }
     }
 
+    public void complete(
+            long orderId,
+            String resultText,
+            String employeeId,
+            long accountId,
+            boolean allowAll) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                LockedOrder order = lockOrder(connection, orderId, employeeId, allowAll);
+                if (!"ChoThucHien".equals(order.status())
+                        && !"DangThucHien".equals(order.status())) {
+                    throw new ServiceOrderDAOException(
+                            "Chỉ định không còn ở trạng thái có thể hoàn tất.");
+                }
+                if (order.billed() || hasBillingDetail(connection, orderId)) {
+                    throw new ServiceOrderDAOException(
+                            "Chỉ định đã được đưa vào phiếu tính phí.");
+                }
+                String sql = """
+                        UPDATE dbo.ChiDinhDichVu
+                        SET TrangThai = N'HoanTat',
+                            ThoiGianThucHien = SYSDATETIME(),
+                            MaNhanVienThucHien = ?, KetQua = ?
+                        WHERE MaChiDinh = ?
+                          AND TrangThai IN (N'ChoThucHien', N'DangThucHien')
+                        """;
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    statement.setString(1, employeeId);
+                    statement.setNString(2, resultText);
+                    statement.setLong(3, orderId);
+                    if (statement.executeUpdate() != 1) {
+                        throw new ServiceOrderDAOException(
+                                "Chỉ định đã thay đổi; hãy tải lại dữ liệu.");
+                    }
+                }
+                recordAudit(connection, accountId, "HOAN_TAT_CHI_DINH_DICH_VU", orderId);
+                connection.commit();
+            } catch (ServiceOrderDAOException exception) {
+                rollback(connection, exception);
+                throw exception;
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                throw databaseError("complete", exception);
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        } catch (SQLException exception) {
+            throw databaseError("complete", exception);
+        }
+    }
+
     public void cancel(
             long orderId,
             String reason,

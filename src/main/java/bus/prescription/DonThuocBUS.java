@@ -209,6 +209,34 @@ public final class DonThuocBUS {
         }
     }
 
+    public void sign(AuthenticatedSession session, long prescriptionId)
+            throws PrescriptionException {
+        requireAccess(session);
+        if (prescriptionId <= 0) {
+            throw new PrescriptionException("Mã đơn thuốc không hợp lệ.");
+        }
+        try {
+            prescriptionDAO.sign(
+                    prescriptionId,
+                    session.getEmployeeId(),
+                    session.getAccountId(),
+                    canManageAnyDoctor(session));
+        } catch (PrescriptionDAOException exception) {
+            throw databaseError(exception);
+        }
+    }
+
+    public boolean canSign(AuthenticatedSession session, PrescriptionDetail detail) {
+        return canWrite(session) && detail != null
+                && "Nhap".equals(detail.trangThai())
+                && !detail.daXuatThuoc()
+                && ("DangKham".equals(detail.trangThaiLuotKham())
+                || "ChoKetQua".equals(detail.trangThaiLuotKham())
+                || "HoanTat".equals(detail.trangThaiLuotKham()))
+                && (canManageAnyDoctor(session)
+                || session.getEmployeeId().equals(detail.maBacSi()));
+    }
+
     public boolean canEdit(AuthenticatedSession session, PrescriptionListItem item) {
         return canWrite(session) && item != null
                 && "Nhap".equals(item.trangThai())

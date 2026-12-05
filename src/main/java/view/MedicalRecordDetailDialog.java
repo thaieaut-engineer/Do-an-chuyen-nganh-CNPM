@@ -33,19 +33,19 @@ final class MedicalRecordDetailDialog extends JDialog {
     private final boolean canExport;
 
     MedicalRecordDetailDialog(Window owner, MedicalRecordDetail record, Runnable onEdit,
-            boolean canExport) {
+            Runnable onSign, boolean canExport) {
         super(owner, "Chi tiết phiếu khám " + record.maPhieuKham(),
                 ModalityType.APPLICATION_MODAL);
         this.record = record;
         this.canExport = canExport;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setContentPane(createContent(record, onEdit));
+        setContentPane(createContent(record, onEdit, onSign));
         setMinimumSize(new Dimension(800, 560));
         setSize(900, 620);
         setLocationRelativeTo(null);
     }
 
-    private JPanel createContent(MedicalRecordDetail record, Runnable onEdit) {
+    private JPanel createContent(MedicalRecordDetail record, Runnable onEdit, Runnable onSign) {
         JPanel root = new JPanel(new BorderLayout(0, 14));
         root.setBackground(Color.WHITE);
         root.setBorder(new EmptyBorder(20, 24, 18, 24));
@@ -98,6 +98,21 @@ final class MedicalRecordDetailDialog extends JDialog {
                 onEdit.run();
             });
             actions.add(edit);
+        }
+        if (onSign != null) {
+            JButton sign = new JButton("Ký phiếu");
+            view.component.UIStyle.primaryButton(sign);
+            sign.addActionListener(event -> {
+                if (javax.swing.JOptionPane.showConfirmDialog(
+                        this, "Xác nhận ký phiếu khám? Sau khi ký sẽ không thể chỉnh sửa.",
+                        "Ký phiếu khám", javax.swing.JOptionPane.YES_NO_OPTION)
+                        != javax.swing.JOptionPane.YES_OPTION) {
+                    return;
+                }
+                dispose();
+                onSign.run();
+            });
+            actions.add(sign);
         }
         JButton close = new JButton("Đóng");
         view.component.UIStyle.secondaryButton(close);

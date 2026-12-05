@@ -433,6 +433,49 @@ public final class DonThuocDAO {
         }
     }
 
+    public void sign(
+            long prescriptionId,
+            String employeeId,
+            long accountId,
+            boolean allowAll) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
+            connection.setAutoCommit(false);
+            try {
+                LockedPrescription prescription = lockEditable(
+                        connection, prescriptionId, employeeId, allowAll, true);
+                if (prescription.exported()) {
+                    throw new PrescriptionDAOException(
+                            "Đơn thuốc đã xuất thuốc và không thể ký lại.");
+                }
+                String sql = """
+                        UPDATE dbo.DonThuoc
+                        SET TrangThai = N'DaKy'
+                        WHERE MaDonThuoc = ? AND TrangThai = N'Nhap'
+                        """;
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    statement.setLong(1, prescriptionId);
+                    if (statement.executeUpdate() != 1) {
+                        throw new PrescriptionDAOException(
+                                "Đơn thuốc đã thay đổi trạng thái; hãy tải lại.");
+                    }
+                }
+                recordAudit(connection, accountId, "KY_DON_THUOC", prescriptionId);
+                connection.commit();
+            } catch (PrescriptionDAOException exception) {
+                rollback(connection, exception);
+                throw exception;
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                throw databaseError("sign", exception);
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        } catch (SQLException exception) {
+            throw databaseError("sign", exception);
+        }
+    }
+
     public void cancel(
             long prescriptionId, String employeeId, long accountId, boolean allowAll) {
         try (Connection connection = DatabaseConnection.getConnection()) {
@@ -746,6 +789,12 @@ public final class DonThuocDAO {
     private LockedPrescription lockEditable(
             Connection connection, long prescriptionId, String employeeId, boolean allowAll)
             throws SQLException {
+        return lockEditable(connection, prescriptionId, employeeId, allowAll, false);
+    }
+
+    private LockedPrescription lockEditable(
+            Connection connection, long prescriptionId, String employeeId,
+            boolean allowAll, boolean signing) throws SQLException {
         String sql = """
                 SELECT dt.MaLuotKham, dt.MaNhanVien, dt.TrangThai,
                        lk.TrangThai AS TrangThaiLuotKham,
@@ -781,7 +830,10 @@ public final class DonThuocDAO {
                     throw new PrescriptionDAOException(
                             "Chỉ được sửa hoặc hủy đơn thuốc ở trạng thái Nhap.");
                 }
-                if (!"DangKham".equals(visitStatus) && !"ChoKetQua".equals(visitStatus)) {
+                boolean visitAllowsChange = "DangKham".equals(visitStatus)
+                        || "ChoKetQua".equals(visitStatus)
+                        || (signing && "HoanTat".equals(visitStatus));
+                if (!visitAllowsChange) {
                     throw new PrescriptionDAOException(
                             "Lượt khám không còn ở trạng thái cho phép sửa/hủy đơn.");
                 }

@@ -191,11 +191,14 @@ final class AppointmentDetailDialog extends JDialog {
         boolean canManage = canManageAppointment(appointment.maNhanVien());
         boolean waiting = "ChoXacNhan".equals(appointment.trangThai());
         boolean confirmed = "DaXacNhan".equals(appointment.trangThai());
+        boolean canCancelOwn = canCancelOwnAppointment(appointment.maNhanVien());
+        boolean canStatusOwn = canStatusOwnAppointment(appointment.maNhanVien());
         editButton.setVisible(canManage && (waiting || confirmed));
-        confirmButton.setVisible(canManage && waiting);
-        cancelButton.setVisible(canManage && (waiting || confirmed));
-        noShowButton.setVisible(canManage && confirmed);
-        exportPdfButton.setVisible(session.hasPermission("LH_QUANLY"));
+        confirmButton.setVisible((canManage || canStatusOwn) && waiting);
+        cancelButton.setVisible((canManage || canCancelOwn) && (waiting || confirmed));
+        noShowButton.setVisible((canManage || canStatusOwn) && confirmed);
+        exportPdfButton.setVisible(session.hasPermission("LH_QUANLY")
+                || session.hasPermission("LH_HUY_CUA_MINH"));
         addValue("Mã lịch hẹn", Long.toString(appointment.maLichHen()));
         addValue("Trạng thái", statusLabel(appointment.trangThai()));
         addValue("Ngày giờ", appointment.thoiGianHen() == null
@@ -325,6 +328,20 @@ final class AppointmentDetailDialog extends JDialog {
         }
         return !session.hasRole("VT-BACSI")
                 || session.getEmployeeId().equals(doctorId);
+    }
+
+    private boolean canCancelOwnAppointment(String doctorId) {
+        return session.hasPermission("LH_HUY_CUA_MINH")
+                && session.hasRole("VT-BACSI")
+                && session.getEmployeeId() != null
+                && session.getEmployeeId().equals(doctorId);
+    }
+
+    private boolean canStatusOwnAppointment(String doctorId) {
+        return session.hasPermission("LH_XULY_CUA_MINH")
+                && session.hasRole("VT-BACSI")
+                && session.getEmployeeId() != null
+                && session.getEmployeeId().equals(doctorId);
     }
 
     private String statusLabel(String status) {

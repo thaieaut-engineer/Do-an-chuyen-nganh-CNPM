@@ -106,6 +106,10 @@ public final class LichHenDAO {
     }
 
     public AppointmentStats getTodayStats() {
+        return getTodayStats("");
+    }
+
+    public AppointmentStats getTodayStats(String doctorId) {
         String sql = """
                 SELECT
                     COUNT_BIG(*) AS TotalToday,
@@ -118,10 +122,14 @@ public final class LichHenDAO {
                 FROM dbo.LichHen
                 WHERE ThoiGianHen >= CAST(SYSDATETIME() AS date)
                   AND ThoiGianHen < DATEADD(day, 1, CAST(SYSDATETIME() AS date))
+                  AND (? = '' OR MaNhanVien = ?)
                 """;
         try (Connection connection = DatabaseConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            String normalizedDoctor = doctorId == null ? "" : doctorId;
+            statement.setString(1, normalizedDoctor);
+            statement.setString(2, normalizedDoctor);
+            try (ResultSet result = statement.executeQuery()) {
             if (!result.next()) {
                 throw new SQLException("SQL Server không trả về số liệu lịch hẹn.");
             }
@@ -130,6 +138,7 @@ public final class LichHenDAO {
                     result.getLong("PendingToday"),
                     result.getLong("ConfirmedToday"),
                     result.getLong("CancelledToday"));
+            }
         } catch (SQLException exception) {
             throw databaseError("Không thể tải thống kê lịch hẹn.", exception);
         }

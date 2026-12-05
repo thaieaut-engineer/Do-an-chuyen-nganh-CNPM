@@ -205,37 +205,25 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
         searchField.putClientProperty(
                 "JTextField.placeholderText",
                 "Mã phiếu, mã lượt, bệnh nhân, số điện thoại hoặc bác sĩ");
+        searchField.setPreferredSize(new Dimension(430, 34));
         searchRow.add(searchField, BorderLayout.CENTER);
         searchButton.addActionListener(event -> resetAndLoad());
         searchRow.add(searchButton, BorderLayout.EAST);
         card.add(searchRow, BorderLayout.NORTH);
 
-        JPanel filters = new JPanel();
-        filters.setOpaque(false);
-        filters.setLayout(new BoxLayout(filters, BoxLayout.Y_AXIS));
-        JPanel dateAndStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
-        dateAndStatus.setOpaque(false);
+        JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        filterRow.setOpaque(false);
         dateFilterEnabled.setOpaque(false);
-        dateAndStatus.add(dateFilterEnabled);
-        dateAndStatus.add(new JLabel("Từ"));
-        dateAndStatus.add(fromDate);
-        dateAndStatus.add(new JLabel("Đến"));
-        dateAndStatus.add(toDate);
+        filterRow.add(dateFilterEnabled);
+        filterRow.add(new JLabel("Từ"));
+        filterRow.add(fromDate);
+        filterRow.add(new JLabel("Đến"));
+        filterRow.add(toDate);
         statusFilter.setPreferredSize(new Dimension(150, 34));
-        dateAndStatus.add(statusFilter);
+        filterRow.add(statusFilter);
         clearButton.addActionListener(event -> clearFilters());
-        dateAndStatus.add(clearButton);
-
-        JPanel catalog = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
-        catalog.setOpaque(false);
-        specialtyFilter.setPreferredSize(new Dimension(190, 34));
-        doctorFilter.setPreferredSize(new Dimension(240, 34));
-        catalog.add(specialtyFilter);
-        catalog.add(doctorFilter);
-        filters.add(dateAndStatus);
-        filters.add(Box.createVerticalStrut(7));
-        filters.add(catalog);
-        card.add(filters, BorderLayout.CENTER);
+        filterRow.add(clearButton);
+        card.add(filterRow, BorderLayout.CENTER);
         return card;
     }
 
@@ -464,15 +452,13 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
                 return;
             }
             StatusChoice status = (StatusChoice) statusFilter.getSelectedItem();
-            DoctorChoice doctor = (DoctorChoice) doctorFilter.getSelectedItem();
-            SpecialtyChoice specialty = (SpecialtyChoice) specialtyFilter.getSelectedItem();
             filter = new MedicalRecordFilter(
                     searchField.getText(),
                     from,
                     to,
                     status == null ? "" : status.code(),
-                    doctor == null ? "" : doctor.id(),
-                    specialty == null ? "" : specialty.id(),
+                    "",
+                    "",
                     currentPage,
                     PAGE_SIZE);
         } catch (RuntimeException exception) {
@@ -572,6 +558,8 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
                             SwingUtilities.getWindowAncestor(MedicalRecordPanel.this), detail,
                             recordBUS.canEdit(session, selected)
                                     ? () -> openEditor(selected.maPhieuKham()) : null,
+                            recordBUS.canSign(session, detail)
+                                    ? () -> signRecord(selected.maPhieuKham()) : null,
                             session.hasPermission("KHAM_HOSO"))
                             .setVisible(true);
                     setMessage(" ", MainFrame.MUTED);
@@ -582,6 +570,31 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
                     showError("Không thể tải chi tiết phiếu khám.", exception.getCause());
                 } finally {
                     setControlsEnabled(true);
+                }
+            }
+        }.execute();
+    }
+
+    private void signRecord(long recordId) {
+        setMessage("Đang ký phiếu khám...", MainFrame.MUTED);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws MedicalRecordException {
+                recordBUS.sign(session, recordId);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    setMessage("Đã ký phiếu khám.", MainFrame.MUTED);
+                    loadPage();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    showError("Ký phiếu khám bị gián đoạn.", exception);
+                } catch (ExecutionException exception) {
+                    showError("Không thể ký phiếu khám.", exception.getCause());
                 }
             }
         }.execute();

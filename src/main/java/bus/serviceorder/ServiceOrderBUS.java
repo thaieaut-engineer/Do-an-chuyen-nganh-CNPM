@@ -198,6 +198,40 @@ public final class ServiceOrderBUS {
         }
     }
 
+    public void complete(
+            AuthenticatedSession session, long orderId, String result)
+            throws ServiceOrderException {
+        requireAccess(session);
+        if (orderId <= 0) {
+            throw new ServiceOrderException("Mã chỉ định không hợp lệ.");
+        }
+        String normalizedResult = normalize(result);
+        if (normalizedResult.length() > 100_000) {
+            throw new ServiceOrderException("Kết quả thực hiện quá dài.");
+        }
+        try {
+            serviceOrderDAO.complete(
+                    orderId,
+                    normalizedResult,
+                    session.getEmployeeId(),
+                    session.getAccountId(),
+                    canManageAnyDoctor(session));
+        } catch (ServiceOrderDAOException exception) {
+            throw databaseError(exception);
+        }
+    }
+
+    public boolean canComplete(AuthenticatedSession session, ServiceOrderDetail order) {
+        return canWrite(session) && order != null
+                && ("ChoThucHien".equals(order.trangThai())
+                || "DangThucHien".equals(order.trangThai()))
+                && ("DangKham".equals(order.trangThaiLuotKham())
+                || "ChoKetQua".equals(order.trangThaiLuotKham()))
+                && !order.daTinhPhi()
+                && (canManageAnyDoctor(session)
+                || session.getEmployeeId().equals(order.maBacSi()));
+    }
+
     public boolean canEdit(AuthenticatedSession session, ServiceOrderListItem order) {
         return canWrite(session) && order != null
                 && "ChoThucHien".equals(order.trangThai())

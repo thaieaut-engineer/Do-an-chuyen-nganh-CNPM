@@ -353,6 +353,43 @@ public final class PhieuKhamDAO {
         }
     }
 
+    public void sign(
+            long recordId,
+            String employeeId,
+            long accountId,
+            boolean allowAll) {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                lockEditableRecord(connection, recordId, employeeId, allowAll);
+                String sql = """
+                        UPDATE dbo.PhieuKham
+                        SET TrangThai = N'DaKy', ThoiGianKy = SYSDATETIME()
+                        WHERE MaPhieuKham = ? AND TrangThai = N'Nhap'
+                        """;
+                try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    statement.setLong(1, recordId);
+                    if (statement.executeUpdate() != 1) {
+                        throw new MedicalRecordDAOException(
+                                "Phiếu khám đã thay đổi hoặc không còn ở trạng thái nháp.");
+                    }
+                }
+                recordAudit(connection, accountId, "KY_PHIEU_KHAM", recordId);
+                connection.commit();
+            } catch (MedicalRecordDAOException exception) {
+                rollback(connection, exception);
+                throw exception;
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                throw databaseError("sign", exception);
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        } catch (SQLException exception) {
+            throw databaseError("sign", exception);
+        }
+    }
+
     private String lockEligibleVisit(
             Connection connection, long visitId, String employeeId, boolean allowAll)
             throws SQLException {

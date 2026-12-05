@@ -297,11 +297,7 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         filterRow.add(new JLabel("Đến"));
         filterRow.add(toDate);
         statusFilter.setPreferredSize(new Dimension(155, 34));
-        doctorFilter.setPreferredSize(new Dimension(190, 34));
-        specialtyFilter.setPreferredSize(new Dimension(180, 34));
         filterRow.add(statusFilter);
-        filterRow.add(doctorFilter);
-        filterRow.add(specialtyFilter);
         card.add(filterRow);
         return card;
     }
@@ -608,15 +604,13 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         LocalDate from = dateFilter.isSelected() ? dateValue(fromDate) : null;
         LocalDate to = dateFilter.isSelected() ? dateValue(toDate) : null;
         Choice status = (Choice) statusFilter.getSelectedItem();
-        Choice doctor = (Choice) doctorFilter.getSelectedItem();
-        Choice specialty = (Choice) specialtyFilter.getSelectedItem();
         return new PrescriptionFilter(
                 searchField.getText(),
                 from,
                 to,
                 status == null ? "" : status.code(),
-                doctor == null ? "" : doctor.code(),
-                specialty == null ? "" : specialty.code(),
+                "",
+                "",
                 currentPage,
                 PAGE_SIZE);
     }
@@ -701,6 +695,8 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
                                     ? () -> openEditor(selected.maDonThuoc()) : null,
                             prescriptionBUS.canCancel(session, selected)
                                     ? PrescriptionPanel.this::cancelSelected : null,
+                             prescriptionBUS.canSign(session, get())
+                                     ? () -> signSelected(selected.maDonThuoc()) : null,
                             session.hasPermission("DONTHUOC_KE"))
                             .setVisible(true);
                 } catch (InterruptedException exception) {
@@ -858,6 +854,33 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
                     if (!reloading) {
                         setControlsEnabled(true);
                     }
+                }
+            }
+        }.execute();
+    }
+
+    private void signSelected(long prescriptionId) {
+        setControlsEnabled(false);
+        new SwingWorker<Void, Void>() {
+            @Override
+            protected Void doInBackground() throws PrescriptionException {
+                prescriptionBUS.sign(session, prescriptionId);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    setMessage("Đã ký đơn thuốc " + prescriptionId + ".", new Color(35, 130, 80));
+                    loadPrescriptions();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    setControlsEnabled(true);
+                    showError("Ký đơn thuốc bị gián đoạn.", exception);
+                } catch (ExecutionException exception) {
+                    setControlsEnabled(true);
+                    showError("Không thể ký đơn thuốc.", exception.getCause());
                 }
             }
         }.execute();

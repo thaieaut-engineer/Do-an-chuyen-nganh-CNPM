@@ -46,7 +46,7 @@ public final class LichHenBUS {
                 filter.fromDate(),
                 filter.toDate(),
                 normalize(filter.status()),
-                normalize(filter.doctorId()),
+                isDoctor(session) ? session.getEmployeeId() : normalize(filter.doctorId()),
                 normalize(filter.specialtyId()),
                 filter.page(),
                 filter.pageSize());
@@ -61,10 +61,14 @@ public final class LichHenBUS {
             throws AppointmentException {
         requireAccess(session);
         try {
-            return appointmentDAO.getTodayStats();
+            return appointmentDAO.getTodayStats(isDoctor(session) ? session.getEmployeeId() : "");
         } catch (AppointmentDAOException exception) {
             throw toAppointmentException(exception);
         }
+    }
+
+    private boolean isDoctor(AuthenticatedSession session) {
+        return session != null && session.hasRole("VT-BACSI");
     }
 
     public LocalDate getDatabaseDate(AuthenticatedSession session)
@@ -218,7 +222,7 @@ public final class LichHenBUS {
     public void update(
             AuthenticatedSession session, long appointmentId, AppointmentDraft draft)
             throws AppointmentException {
-        requireAppointmentOperator(session, appointmentId);
+        requireEdit(session);
         if (appointmentId <= 0) {
             throw new AppointmentException("Mã lịch hẹn không hợp lệ.");
         }
@@ -232,7 +236,7 @@ public final class LichHenBUS {
 
     public void confirm(AuthenticatedSession session, long appointmentId)
             throws AppointmentException {
-        requireAppointmentOperator(session, appointmentId);
+        requireStatusOperator(session, appointmentId);
         if (appointmentId <= 0) {
             throw new AppointmentException("Mã lịch hẹn không hợp lệ.");
         }
@@ -246,7 +250,7 @@ public final class LichHenBUS {
     public void cancel(
             AuthenticatedSession session, long appointmentId, String reason)
             throws AppointmentException {
-        requireAppointmentOperator(session, appointmentId);
+        requireCancelAccess(session, appointmentId);
         if (appointmentId <= 0) {
             throw new AppointmentException("Mã lịch hẹn không hợp lệ.");
         }
@@ -265,7 +269,7 @@ public final class LichHenBUS {
     public void markNoShow(
             AuthenticatedSession session, long appointmentId, String reason)
             throws AppointmentException {
-        requireAppointmentOperator(session, appointmentId);
+        requireStatusOperator(session, appointmentId);
         if (appointmentId <= 0) {
             throw new AppointmentException("Mã lịch hẹn không hợp lệ.");
         }
@@ -317,6 +321,10 @@ public final class LichHenBUS {
     private void requireEdit(AuthenticatedSession session)
             throws AppointmentException {
         requireAccess(session);
+        if (session.hasRole("VT-BACSI")) {
+            throw new AppointmentException(
+                    "Bác sĩ không được tạo hoặc sửa lịch hẹn.");
+        }
         if (session.getEmployeeId() == null || session.getEmployeeId().isBlank()) {
             throw new AppointmentException(
                     "Phiên đăng nhập không liên kết với nhân viên để thực hiện thao tác.");
@@ -341,6 +349,66 @@ public final class LichHenBUS {
             if (!session.getEmployeeId().equals(appointment.maNhanVien())) {
                 throw new AppointmentException(
                         "Bác sĩ chỉ được cập nhật lịch hẹn thuộc lịch làm việc của mình.");
+            }
+        } catch (AppointmentDAOException exception) {
+            throw toAppointmentException(exception);
+        }
+    }
+
+    private void requireStatusOperator(
+            AuthenticatedSession session, long appointmentId)
+            throws AppointmentException {
+        requireAccess(session);
+        if (!session.hasRole("VT-BACSI")) {
+            requireEdit(session);
+            return;
+        }
+        if (!session.hasPermission("LH_XULY_CUA_MINH")) {
+            throw new AppointmentException("Bác sĩ không có quyền xử lý trạng thái lịch hẹn.");
+        }
+        checkDoctorOwnAppointment(session, appointmentId);
+    }
+
+    private void checkDoctorOwnAppointment(
+            AuthenticatedSession session, long appointmentId)
+            throws AppointmentException {
+        if (appointmentId <= 0) {
+            throw new AppointmentException("Mã lịch hẹn không hợp lệ.");
+        }
+        try {
+            LichHen appointment = appointmentDAO.findById(appointmentId);
+            if (appointment == null) {
+                throw new AppointmentException("Không tìm thấy lịch hẹn.");
+            }
+            if (session.getEmployeeId() == null
+                    || !session.getEmployeeId().equals(appointment.maNhanVien())) {
+                throw new AppointmentException(
+                        "Bác sĩ chỉ được thao tác trên lịch hẹn do mình phụ trách.");
+            }
+        } catch (AppointmentDAOException exception) {
+            throw toAppointmentException(exception);
+        }
+    }
+
+    private void requireCancelAccess(
+            AuthenticatedSession session, long appointmentId)
+            throws AppointmentException {
+        requireAccess(session);
+        if (!session.hasRole("VT-BACSI")) {
+            requireEdit(session);
+            return;
+        }
+        if (!session.hasPermission("LH_HUY_CUA_MINH")) {
+            throw new AppointmentException("Bác sĩ không có quyền hủy lịch hẹn.");
+        }
+        try {
+            LichHen appointment = appointmentDAO.findById(appointmentId);
+            if (appointment == null) {
+                throw new AppointmentException("Không tìm thấy lịch hẹn.");
+            }
+            if (!session.getEmployeeId().equals(appointment.maNhanVien())) {
+                throw new AppointmentException(
+                        "Bác sĩ chỉ được hủy lịch hẹn do mình phụ trách.");
             }
         } catch (AppointmentDAOException exception) {
             throw toAppointmentException(exception);
