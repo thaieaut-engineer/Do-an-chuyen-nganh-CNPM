@@ -40,7 +40,7 @@ public final class AuthorizationBUS {
             return false;
         }
         if ("Tổng quan".equals(page)) {
-            return true;
+            return session.hasPermission("BAOCAO_XEM");
         }
         Set<String> requiredPermissions = PAGE_PERMISSIONS.get(page);
         if (requiredPermissions != null

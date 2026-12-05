@@ -142,7 +142,11 @@ public class MainFrame extends JFrame {
         workspace.add(workspaceCenter, BorderLayout.CENTER);
         root.add(workspace, BorderLayout.CENTER);
         setContentPane(root);
-        showPage("Tổng quan");
+        if (availablePages.contains("Tổng quan")) {
+            showPage("Tổng quan");
+        } else if (!availablePages.isEmpty()) {
+            showPage(availablePages.get(0));
+        }
     }
 
     public static void main(String[] args) {

@@ -21,12 +21,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
+import java.io.File;
+import java.nio.file.Path;
+import java.awt.print.PrinterException;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -41,6 +45,12 @@ import model.auth.AuthenticatedSession;
 import model.dashboard.DashboardData;
 import model.dashboard.DashboardStatistics;
 import model.dashboard.UpcomingAppointment;
+import model.report.ReportDocument;
+import service.export.ExcelExportService;
+import service.export.ExportException;
+import service.export.PdfExportService;
+import service.export.DashboardReportPdfService;
+import service.export.PrintService;
 import view.component.AppIcon;
 import view.component.UIStyle;
 import view.component.MoneyFormat;
@@ -75,6 +85,7 @@ final class DashboardPanel extends JPanel {
     private final JLabel dateLabel = new JLabel();
     private final JButton refreshButton = new JButton("Làm mới");
     private boolean loading;
+    private DashboardData currentData;
 
     DashboardPanel(
             AuthenticatedSession session,
@@ -146,6 +157,18 @@ final class DashboardPanel extends JPanel {
         refreshButton.setToolTipText("Tải lại số liệu từ cơ sở dữ liệu");
         refreshButton.addActionListener(event -> loadDashboardData());
         actions.add(refreshButton);
+        JButton excel = new JButton("Excel");
+        UIStyle.successButton(excel);
+        excel.addActionListener(event -> exportReport("excel"));
+        JButton pdf = new JButton("PDF");
+        UIStyle.dangerButton(pdf);
+        pdf.addActionListener(event -> exportReport("pdf"));
+        JButton print = new JButton("In");
+        UIStyle.lightInfoButton(print);
+        print.addActionListener(event -> printReport());
+        actions.add(excel);
+        actions.add(pdf);
+        actions.add(print);
         if (canNavigate.test("Lịch hẹn")) {
             JButton booking = primaryButton("Đặt lịch hẹn");
             booking.setIcon(new AppIcon("add", Color.WHITE, 16));
@@ -267,6 +290,7 @@ final class DashboardPanel extends JPanel {
     }
 
     private void updateDashboard(DashboardData data) {
+        currentData = data;
         dateLabel.setText(data.asOfDate().format(DATE_FORMAT));
         DashboardStatistics statistics = data.statistics();
         statisticCards.get(0).setValues(
@@ -318,6 +342,50 @@ final class DashboardPanel extends JPanel {
         ((CardLayout) appointmentContent.getLayout()).show(
                 appointmentContent,
                 data.upcomingAppointments().isEmpty() ? "empty" : "table");
+    }
+
+    private ReportDocument reportDocument() {
+        List<List<Object>> rows = new ArrayList<>();
+        DashboardStatistics s = currentData.statistics();
+        rows.add(List.of("Doanh thu hôm nay", s.revenueToday(), currentData.asOfDate(), "VNĐ"));
+        rows.add(List.of("Doanh thu tháng này", s.revenueThisMonth(), currentData.asOfDate(), "VNĐ"));
+        rows.add(List.of("Số lượt khám hôm nay", s.visitsToday(), currentData.asOfDate(), "lượt"));
+        rows.add(List.of("Số lượng bệnh nhân", s.totalPatients(), currentData.asOfDate(), "bệnh nhân"));
+        rows.add(List.of("Thuốc đã xuất trong tháng", s.medicineQuantityUsedThisMonth(), currentData.asOfDate(), "đơn vị"));
+        for (var item : currentData.dailyVisits()) rows.add(List.of("Lượt khám", item.visitCount(), item.date(), "7 ngày gần nhất"));
+        for (var item : currentData.dailyRevenue()) rows.add(List.of("Doanh thu", item.revenue(), item.date(), "7 ngày gần nhất"));
+        return new ReportDocument("Báo cáo thống kê phòng khám", "bao-cao-thong-ke",
+                session.getEmployeeName(), java.time.LocalDateTime.now(),
+                List.of("Chỉ số", "Giá trị", "Ngày", "Ghi chú"), rows);
+    }
+
+    private void exportReport(String type) {
+        if (currentData == null) { UIStyle.showInfo(this, "Chưa có dữ liệu thống kê để xuất."); return; }
+        JFileChooser chooser = new JFileChooser();
+        String extension = "excel".equals(type) ? ".xlsx" : ".pdf";
+        chooser.setSelectedFile(new File("bao-cao-thong-ke" + extension));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        Path target = chooser.getSelectedFile().toPath();
+        if (!target.toString().toLowerCase().endsWith(extension)) target = target.resolveSibling(target.getFileName() + extension);
+        try {
+            if ("excel".equals(type)) new ExcelExportService().export(reportDocument(), target);
+            else new DashboardReportPdfService().export(currentData, session.getEmployeeName(), target);
+            UIStyle.showSuccess(this, "Đã xuất báo cáo: " + target.getFileName());
+        } catch (ExportException exception) { UIStyle.showError(this, "Không thể xuất báo cáo: " + exception.getMessage()); }
+    }
+
+    private void printReport() {
+        if (currentData == null) { UIStyle.showInfo(this, "Chưa có dữ liệu thống kê để in."); return; }
+        DashboardStatistics s = currentData.statistics();
+        javax.swing.JTextArea text = new javax.swing.JTextArea("BÁO CÁO THỐNG KÊ PHÒNG KHÁM\n==============================\n"
+                + "Doanh thu hôm nay: " + formatMoney(s.revenueToday()) + "\n"
+                + "Doanh thu tháng này: " + formatMoney(s.revenueThisMonth()) + "\n"
+                + "Số lượt khám hôm nay: " + s.visitsToday() + "\n"
+                + "Số lượng bệnh nhân: " + s.totalPatients() + "\n"
+                + "Thuốc đã xuất trong tháng: " + s.medicineQuantityUsedThisMonth() + "\n");
+        text.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 10));
+        try { new PrintService().print(text); }
+        catch (PrinterException exception) { UIStyle.showError(this, "Không thể in báo cáo: " + exception.getMessage()); }
     }
 
     private void showLoadError(String message, Throwable cause) {

@@ -62,6 +62,8 @@ public final class DashboardBUS {
                 || statistics.revenueToday().signum() < 0
                 || statistics.outstandingBalance().signum() < 0
                 || statistics.revenueThisMonth().signum() < 0
+                || statistics.medicineQuantityUsedThisMonth() == null
+                || statistics.medicineQuantityUsedThisMonth().signum() < 0
                 || statistics.expiringMedicineBatches() < 0
                 || statistics.doctorCancelledAppointmentsThisMonth() < 0) {
             throw new DashboardException(

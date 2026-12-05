@@ -121,6 +121,12 @@ public final class DashboardDAO {
                       WHERE hs.HanhDong = N'HuyLichHen'
                         AND hs.ThoiDiem >= ? AND hs.ThoiDiem < ?)
                          AS DoctorCancelledAppointmentsThisMonth
+                    ,(SELECT COALESCE(SUM(c.SoLuong), 0)
+                      FROM dbo.ChiTietPhieuXuat c
+                      JOIN dbo.PhieuXuat p ON p.MaPhieuXuat = c.MaPhieuXuat
+                      WHERE p.NgayXuat >= ? AND p.NgayXuat < ?
+                        AND p.TrangThai = N'DaXacNhan')
+                         AS MedicineQuantityUsedThisMonth
                 """;
 
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -147,6 +153,8 @@ public final class DashboardDAO {
                     today.plusDays(31).atStartOfDay());
             parameter += 2;
             setRange(statement, parameter, startOfMonth, startOfNextMonth);
+            parameter += 2;
+            setRange(statement, parameter, startOfMonth, startOfNextMonth);
 
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
@@ -165,7 +173,8 @@ public final class DashboardDAO {
                          result.getBigDecimal("OutstandingBalance"),
                          result.getLong("ExpiringMedicineBatches"),
                          result.getBigDecimal("RevenueThisMonth"),
-                         result.getLong("DoctorCancelledAppointmentsThisMonth"));
+                         result.getLong("DoctorCancelledAppointmentsThisMonth"),
+                         result.getBigDecimal("MedicineQuantityUsedThisMonth"));
             }
         }
     }

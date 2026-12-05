@@ -15,5 +15,6 @@ public record DashboardStatistics(
         BigDecimal outstandingBalance,
         long expiringMedicineBatches,
         BigDecimal revenueThisMonth,
-        long doctorCancelledAppointmentsThisMonth) {
+        long doctorCancelledAppointmentsThisMonth,
+        BigDecimal medicineQuantityUsedThisMonth) {
 }
