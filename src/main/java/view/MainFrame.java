@@ -132,7 +132,7 @@ public class MainFrame extends JFrame {
         workspace.setBackground(PAGE);
         workspace.add(header, BorderLayout.NORTH);
         pageHost.setBackground(PAGE);
-        workspaceTabs.addTab("Danh sách", new JPanel());
+        workspaceTabs.addTab("Danh sách bệnh nhân", new JPanel());
         statisticsHost.setBackground(PAGE);
         workspaceTabs.addTab("Thống kê chức năng", statisticsHost);
         workspaceTabs.setBackground(PAGE);
@@ -378,7 +378,9 @@ public class MainFrame extends JFrame {
         statisticsScroll.getVerticalScrollBar().setPreferredSize(new Dimension(9, 0));
         statisticsScroll.getViewport().setBackground(PAGE);
         statisticsHost.add(statisticsScroll, BorderLayout.CENTER);
-        workspaceTabs.setTitleAt(1, "Thống kê: " + title);
+        workspaceTabs.setTitleAt(0, "Bệnh nhân".equals(title) ? "Danh sách bệnh nhân" : "Danh sách");
+        workspaceTabs.setTitleAt(1, "Bệnh nhân".equals(title)
+                ? "Thống kê bệnh nhân" : "Thống kê: " + title);
         statisticsHost.revalidate();
         statisticsHost.repaint();
     }

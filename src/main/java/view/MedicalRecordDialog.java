@@ -13,6 +13,8 @@ import java.awt.GridLayout;
 import java.awt.Insets;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import java.util.function.LongConsumer;
 import java.util.logging.Level;
@@ -50,7 +52,11 @@ final class MedicalRecordDialog extends JDialog {
     private final JLabel message = new JLabel(" ");
     private final JTextArea reasonField = createTextArea(3);
     private final JTextArea symptomsField = createTextArea(4);
-    private final JTextArea vitalsField = createTextArea(3);
+    private final JTextField bloodPressureField = new JTextField();
+    private final JTextField pulseField = new JTextField();
+    private final JTextField temperatureField = new JTextField();
+    private final JTextField oxygenField = new JTextField();
+    private final JTextField weightField = new JTextField();
     private final JTextArea clinicalField = createTextArea(4);
     private final JTextArea diagnosisField = createTextArea(4);
     private final JTextArea treatmentField = createTextArea(4);
@@ -85,11 +91,16 @@ final class MedicalRecordDialog extends JDialog {
 
     private JPanel createContent() {
         JPanel root = new JPanel(new BorderLayout(0, 14));
-        root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(20, 24, 18, 24));
+        root.setBackground(new Color(242, 246, 250));
+        root.setBorder(new EmptyBorder(0, 0, 0, 0));
+
+        JPanel body = new JPanel(new BorderLayout(0, 16));
+        body.setOpaque(false);
+        body.setBorder(new EmptyBorder(28, 30, 4, 30));
 
         JPanel context = new JPanel(new GridBagLayout());
-        context.setOpaque(false);
+        context.setOpaque(true);
+        context.setBackground(Color.WHITE);
         int row = 0;
         if (recordId == null) {
             addRow(context, row++, "Lượt khám *", visitSelector);
@@ -101,14 +112,17 @@ final class MedicalRecordDialog extends JDialog {
         addRow(context, row, "Bệnh nhân / bác sĩ", visitInfo);
         context.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(8, 12, 8, 12)));
-        root.add(context, BorderLayout.NORTH);
+                new EmptyBorder(12, 16, 12, 16)));
+        context.setBackground(Color.WHITE);
+        UIStyle.comboBox(visitSelector);
+        body.add(context, BorderLayout.NORTH);
 
         JPanel fields = new JPanel(new GridLayout(3, 2, 14, 14));
         fields.setOpaque(false);
+        fields.setBorder(new EmptyBorder(0, 14, 0, 14));
         fields.add(fieldCard("Lý do khám", reasonField, 118));
         fields.add(fieldCard("Triệu chứng *", symptomsField, 118));
-        fields.add(fieldCard("Dấu hiệu sinh tồn", vitalsField, 118));
+        fields.add(vitalsCard());
         fields.add(fieldCard("Kết quả lâm sàng *", clinicalField, 118));
         fields.add(fieldCard("Chẩn đoán *", diagnosisField, 118));
         fields.add(fieldCard("Hướng điều trị", treatmentField, 118));
@@ -118,12 +132,16 @@ final class MedicalRecordDialog extends JDialog {
         formScroll.setBorder(null);
         formScroll.getVerticalScrollBar().setUnitIncrement(16);
         formScroll.getViewport().setOpaque(false);
-        root.add(formScroll, BorderLayout.CENTER);
+        body.add(formScroll, BorderLayout.CENTER);
+        root.add(body, BorderLayout.CENTER);
 
         message.setForeground(MainFrame.MUTED);
         message.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         JPanel footer = new JPanel(new BorderLayout(10, 0));
-        footer.setOpaque(false);
+        footer.setBackground(Color.WHITE);
+        footer.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, MainFrame.BORDER),
+                new EmptyBorder(10, 30, 12, 30)));
         footer.add(message, BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
@@ -158,6 +176,44 @@ final class MedicalRecordDialog extends JDialog {
         card.add(label, BorderLayout.NORTH);
         card.add(scroll, BorderLayout.CENTER);
         return card;
+    }
+
+    private JPanel vitalsCard() {
+        JPanel card = new JPanel(new BorderLayout(0, 7));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(10, 12, 10, 12)));
+        JLabel title = new JLabel("Dấu hiệu sinh tồn");
+        title.setForeground(MainFrame.TEXT);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        JPanel values = new JPanel(new GridLayout(1, 5, 8, 0));
+        values.setOpaque(false);
+        values.add(vitalField("Huyết áp", bloodPressureField, "mmHg"));
+        values.add(vitalField("Mạch", pulseField, "lần/phút"));
+        values.add(vitalField("Nhiệt độ", temperatureField, "°C"));
+        values.add(vitalField("SpO₂", oxygenField, "%"));
+        values.add(vitalField("Cân nặng", weightField, "kg"));
+        card.add(title, BorderLayout.NORTH);
+        card.add(values, BorderLayout.CENTER);
+        return card;
+    }
+
+    private JPanel vitalField(String label, JTextField field, String unit) {
+        JPanel panel = new JPanel(new BorderLayout(0, 3));
+        panel.setOpaque(false);
+        JLabel name = new JLabel(label);
+        name.setForeground(MainFrame.MUTED);
+        name.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        UIStyle.field(field);
+        field.setPreferredSize(new Dimension(0, 34));
+        JLabel suffix = new JLabel(unit);
+        suffix.setForeground(MainFrame.MUTED);
+        suffix.setFont(new Font("Segoe UI", Font.PLAIN, 9));
+        panel.add(name, BorderLayout.NORTH);
+        panel.add(field, BorderLayout.CENTER);
+        panel.add(suffix, BorderLayout.SOUTH);
+        return panel;
     }
 
     private void configureEvents() {
@@ -251,7 +307,7 @@ final class MedicalRecordDialog extends JDialog {
                 + " · Trạng thái phiếu: " + statusLabel(detail.trangThaiPhieu()));
         reasonField.setText(detail.lyDoKham());
         symptomsField.setText(detail.trieuChung());
-        vitalsField.setText(detail.dauHieuSinhTon());
+        populateVitals(detail.dauHieuSinhTon());
         clinicalField.setText(detail.ketQuaLamSang());
         diagnosisField.setText(detail.chanDoan());
         treatmentField.setText(detail.huongDieuTri());
@@ -363,7 +419,7 @@ final class MedicalRecordDialog extends JDialog {
                 visitId,
                 reasonField.getText().trim(),
                 symptomsField.getText().trim(),
-                vitalsField.getText().trim(),
+                currentVitals(),
                 clinicalField.getText().trim(),
                 diagnosisField.getText().trim(),
                 treatmentField.getText().trim());
@@ -374,7 +430,11 @@ final class MedicalRecordDialog extends JDialog {
         boolean enabled = editable && !loading && !saving;
         reasonField.setEditable(enabled);
         symptomsField.setEditable(enabled);
-        vitalsField.setEditable(enabled);
+        bloodPressureField.setEditable(enabled);
+        pulseField.setEditable(enabled);
+        temperatureField.setEditable(enabled);
+        oxygenField.setEditable(enabled);
+        weightField.setEditable(enabled);
         clinicalField.setEditable(enabled);
         diagnosisField.setEditable(enabled);
         treatmentField.setEditable(enabled);
@@ -423,6 +483,43 @@ final class MedicalRecordDialog extends JDialog {
         field.setEditable(false);
         field.setBackground(new Color(248, 250, 252));
         return field;
+    }
+
+    private String currentVitals() {
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("Huyết áp", bloodPressureField.getText().trim());
+        values.put("Mạch", pulseField.getText().trim());
+        values.put("Nhiệt độ", temperatureField.getText().trim());
+        values.put("SpO₂", oxygenField.getText().trim());
+        values.put("Cân nặng", weightField.getText().trim());
+        return values.entrySet().stream()
+                .filter(entry -> !entry.getValue().isBlank())
+                .map(entry -> entry.getKey() + ": " + entry.getValue())
+                .reduce((left, right) -> left + "; " + right)
+                .orElse("");
+    }
+
+    private void populateVitals(String raw) {
+        bloodPressureField.setText(vitalValue(raw, "Huyết áp"));
+        pulseField.setText(vitalValue(raw, "Mạch"));
+        temperatureField.setText(vitalValue(raw, "Nhiệt độ"));
+        String oxygen = vitalValue(raw, "SpO₂");
+        if (oxygen.equals("—")) {
+            oxygen = vitalValue(raw, "SpO2");
+        }
+        oxygenField.setText(oxygen);
+        weightField.setText(vitalValue(raw, "Cân nặng"));
+    }
+
+    private String vitalValue(String raw, String label) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        String regex = java.util.regex.Pattern.quote(label)
+                + "\\s*[:=]\\s*([^,;\\n|]+)";
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(
+                regex, java.util.regex.Pattern.CASE_INSENSITIVE).matcher(raw);
+        return matcher.find() ? matcher.group(1).trim() : "";
     }
 
     private void setBusy(boolean busy, String text) {

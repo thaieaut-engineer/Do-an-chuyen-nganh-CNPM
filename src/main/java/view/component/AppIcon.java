@@ -212,6 +212,12 @@ public final class AppIcon implements Icon {
                 g.drawLine(14, 14, 16, 12);
                 g.drawLine(16, 16, 18, 14);
                 break;
+            case "lock":
+                g.drawRoundRect(4, 8, 12, 10, 2, 2);
+                g.drawArc(6, 2, 8, 10, 0, 180);
+                g.fillOval(9, 11, 2, 2);
+                g.drawLine(10, 13, 10, 15);
+                break;
             case "settings":
                 g.drawOval(6, 6, 8, 8);
                 g.drawOval(8, 8, 4, 4);

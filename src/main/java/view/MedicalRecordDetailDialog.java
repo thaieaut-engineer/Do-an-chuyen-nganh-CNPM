@@ -47,34 +47,44 @@ final class MedicalRecordDetailDialog extends JDialog {
 
     private JPanel createContent(MedicalRecordDetail record, Runnable onEdit, Runnable onSign) {
         JPanel root = new JPanel(new BorderLayout(0, 14));
-        root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(20, 24, 18, 24));
+        root.setBackground(new Color(242, 246, 250));
+        root.setBorder(new EmptyBorder(0, 0, 0, 0));
+        root.add(createHeader(record), BorderLayout.NORTH);
 
         JPanel summary = new JPanel(new GridLayout(1, 3, 12, 0));
         summary.setOpaque(false);
-        summary.add(infoCard("PHIẾU KHÁM", "Mã phiếu", Long.toString(record.maPhieuKham()),
-                "Trạng thái", statusLabel(record.trangThaiPhieu())));
-        summary.add(infoCard("BỆNH NHÂN", "Mã bệnh nhân", safe(record.maBenhNhan()),
-                "Họ tên", safe(record.tenBenhNhan())));
-        summary.add(infoCard("BÁC SĨ PHỤ TRÁCH", "Bác sĩ", safe(record.tenBacSi()),
-                "Chuyên khoa", safe(record.tenChuyenKhoa())));
-        root.add(summary, BorderLayout.NORTH);
+        summary.setBorder(new EmptyBorder(0, 14, 0, 14));
+        summary.add(infoCard("THÔNG TIN PHIẾU KHÁM", "Mã phiếu", "PK" + record.maPhieuKham(),
+                "Ngày khám", date(record.thoiGianLap() == null ? null : record.thoiGianLap().toLocalDate())));
+        summary.add(infoCard("THÔNG TIN BỆNH NHÂN", "Họ tên", safe(record.tenBenhNhan()),
+                "Mã bệnh nhân", safe(record.maBenhNhan())));
+        summary.add(infoCard("BÁC SĨ PHỤ TRÁCH", "BS.", safe(record.tenBacSi()),
+                "Khoa", safe(record.tenChuyenKhoa())));
 
-        JPanel content = new JPanel(new GridLayout(3, 2, 14, 14));
+        JPanel content = new JPanel();
+        content.setLayout(new javax.swing.BoxLayout(content, javax.swing.BoxLayout.Y_AXIS));
+        content.setBorder(new EmptyBorder(0, 14, 10, 14));
         content.setOpaque(false);
-        content.add(contentCard("Lý do khám", record.lyDoKham()));
-        content.add(contentCard("Triệu chứng", record.trieuChung()));
-        content.add(contentCard("Dấu hiệu sinh tồn", record.dauHieuSinhTon()));
-        content.add(contentCard("Kết quả lâm sàng", record.ketQuaLamSang()));
-        content.add(contentCard("Chẩn đoán", record.chanDoan()));
-        content.add(contentCard("Hướng điều trị", record.huongDieuTri()));
+        content.add(vitalsCard(record.dauHieuSinhTon()));
+        content.add(javax.swing.Box.createVerticalStrut(10));
+        content.add(contentRow(contentCard("02. Lý do khám", record.lyDoKham()),
+                contentCard("03. Triệu chứng", record.trieuChung())));
+        content.add(javax.swing.Box.createVerticalStrut(10));
+        content.add(contentRow(contentCard("04. Kết quả khám lâm sàng", record.ketQuaLamSang()),
+                contentCard("05. Chẩn đoán", record.chanDoan())));
+        content.add(javax.swing.Box.createVerticalStrut(10));
+        content.add(contentCard("06. Hướng điều trị và dặn dò", record.huongDieuTri()));
         JScrollPane scroll = new JScrollPane(content,
                 JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         scroll.getViewport().setOpaque(false);
-        root.add(scroll, BorderLayout.CENTER);
+        JPanel body = new JPanel(new BorderLayout(0, 10));
+        body.setOpaque(false);
+        body.add(summary, BorderLayout.NORTH);
+        body.add(scroll, BorderLayout.CENTER);
+        root.add(body, BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
         footer.setBorder(new EmptyBorder(4, 0, 0, 0));
@@ -124,6 +134,94 @@ final class MedicalRecordDetailDialog extends JDialog {
         footer.add(buttons, BorderLayout.EAST);
         root.add(footer, BorderLayout.SOUTH);
         return root;
+    }
+
+    private JPanel createHeader(MedicalRecordDetail record) {
+        JPanel header = new JPanel(new BorderLayout(12, 0));
+        header.setBackground(MainFrame.NAVY);
+        header.setBorder(new EmptyBorder(12, 20, 12, 12));
+        JPanel labels = new JPanel();
+        labels.setOpaque(false);
+        labels.setLayout(new javax.swing.BoxLayout(labels, javax.swing.BoxLayout.Y_AXIS));
+        JLabel title = new JLabel("CHI TIẾT PHIẾU KHÁM");
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        JLabel subtitle = new JLabel("PK" + record.maPhieuKham() + " • Hồ sơ khám bệnh");
+        subtitle.setForeground(new Color(190, 215, 226));
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        labels.add(title);
+        labels.add(javax.swing.Box.createVerticalStrut(4));
+        labels.add(subtitle);
+        header.add(labels, BorderLayout.WEST);
+
+        JPanel right = new JPanel(new BorderLayout(16, 0));
+        right.setOpaque(false);
+        JLabel status = new JLabel("✓ " + statusLabel(record.trangThaiPhieu()), JLabel.CENTER);
+        status.setOpaque(true);
+        status.setBackground(new Color(218, 250, 231));
+        status.setForeground(new Color(18, 123, 73));
+        status.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        status.setBorder(new EmptyBorder(6, 16, 6, 16));
+        right.add(status, BorderLayout.CENTER);
+        JButton close = new JButton("×");
+        close.setForeground(Color.WHITE);
+        close.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        close.setBorderPainted(false);
+        close.setContentAreaFilled(false);
+        close.setFocusPainted(false);
+        close.addActionListener(event -> dispose());
+        right.add(close, BorderLayout.EAST);
+        header.add(right, BorderLayout.EAST);
+        return header;
+    }
+
+    private JPanel contentRow(JPanel left, JPanel right) {
+        JPanel row = new JPanel(new GridLayout(1, 2, 10, 0));
+        row.setOpaque(false);
+        row.setAlignmentX(LEFT_ALIGNMENT);
+        row.add(left);
+        row.add(right);
+        return row;
+    }
+
+    private JPanel vitalsCard(String raw) {
+        JPanel card = new JPanel(new BorderLayout(0, 8));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(10, 12, 12, 12)));
+        JLabel heading = new JLabel("01. Dấu hiệu sinh tồn");
+        heading.setForeground(MainFrame.TEXT);
+        heading.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        JPanel values = new JPanel(new GridLayout(1, 5, 8, 0));
+        values.setOpaque(false);
+        String[] labels = {"Huyết áp", "Mạch", "Nhiệt độ", "SpO₂", "Cân nặng"};
+        for (String label : labels) {
+            JPanel value = new JPanel(new BorderLayout(0, 3));
+            value.setBackground(new Color(241, 246, 250));
+            value.setBorder(new EmptyBorder(7, 9, 7, 9));
+            JLabel name = new JLabel(label);
+            name.setForeground(MainFrame.MUTED);
+            name.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+            JLabel number = new JLabel(vitalValue(raw, label));
+            number.setForeground(MainFrame.TEXT);
+            number.setFont(new Font("Segoe UI", Font.BOLD, 15));
+            value.add(name, BorderLayout.NORTH);
+            value.add(number, BorderLayout.CENTER);
+            values.add(value);
+        }
+        card.add(heading, BorderLayout.NORTH);
+        card.add(values, BorderLayout.CENTER);
+        card.setAlignmentX(LEFT_ALIGNMENT);
+        return card;
+    }
+
+    private String vitalValue(String raw, String label) {
+        if (raw == null || raw.isBlank()) return "—";
+        String regex = java.util.regex.Pattern.quote(label) + "\\s*[:=]\\s*([^,;\\n|]+)";
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(regex,
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(raw);
+        return matcher.find() ? matcher.group(1).trim() : "—";
     }
 
     private void exportPdf() {

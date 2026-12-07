@@ -11,6 +11,7 @@ import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -97,25 +98,29 @@ final class AppointmentDialog extends JDialog {
     }
 
     private JPanel createContent() {
-        JPanel root = new JPanel(new BorderLayout(0, 12));
-        root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(20, 24, 16, 24));
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setOpaque(false);
-        int row = 0;
-        if (appointmentId != null) {
-            addRow(form, row++, "Mã lịch hẹn",
-                    readOnlyField(Long.toString(appointmentId)));
-        }
+        JPanel root = new JPanel(new BorderLayout(0, 0));
+        root.setBackground(new Color(242, 246, 250));
+        root.add(createHeader(), BorderLayout.NORTH);
+
+        JPanel body = new JPanel();
+        body.setLayout(new javax.swing.BoxLayout(body, javax.swing.BoxLayout.Y_AXIS));
+        body.setOpaque(false);
+        body.setBorder(new EmptyBorder(12, 14, 10, 14));
+
         JPanel patientPanel = new JPanel(new BorderLayout(6, 6));
-        patientPanel.setOpaque(false);
+        patientPanel.setBackground(Color.WHITE);
         patientSearch.putClientProperty(
                 "JTextField.placeholderText", "Mã bệnh nhân, họ tên hoặc số điện thoại");
+        view.component.UIStyle.field(patientSearch);
         JPanel patientSearchRow = new JPanel(new BorderLayout(6, 0));
         patientSearchRow.setOpaque(false);
         patientSearchRow.add(patientSearch, BorderLayout.CENTER);
+        view.component.UIStyle.secondaryButton(searchPatientButton);
+        searchPatientButton.setText("Tìm");
         patientSearchRow.add(searchPatientButton, BorderLayout.EAST);
         patientPanel.add(patientSearchRow, BorderLayout.NORTH);
+        view.component.UIStyle.comboBox(patientSelector);
+        patientSelector.setPreferredSize(new Dimension(0, 38));
         patientPanel.add(patientSelector, BorderLayout.CENTER);
         if (appointmentId == null) {
             JPanel patientActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 4));
@@ -128,20 +133,29 @@ final class AppointmentDialog extends JDialog {
             patientActions.add(addPatientButton);
             patientPanel.add(patientActions, BorderLayout.SOUTH);
         }
-        addRow(form, row++, "Bệnh nhân *", patientPanel);
-        addRow(form, row++, "Chuyên khoa *", specialtySelector);
-        addRow(form, row++, "Bác sĩ *", doctorSelector);
-        addRow(form, row++, "Ngày khám *", appointmentDate);
-        addRow(form, row++, "Khung giờ *", slotSelector);
+        body.add(sectionCard("01. THÔNG TIN BỆNH NHÂN", patientPanel));
+        body.add(javax.swing.Box.createVerticalStrut(10));
+
+        JPanel visitGrid = new JPanel(new GridLayout(2, 2, 12, 8));
+        visitGrid.setOpaque(false);
+        visitGrid.add(labeledField("Chuyên khoa *", specialtySelector));
+        visitGrid.add(labeledField("Ngày khám *", appointmentDate));
+        visitGrid.add(labeledField("Bác sĩ phụ trách *", doctorSelector));
+        visitGrid.add(labeledField("Ca khám", slotSelector));
+        body.add(sectionCard("02. THÔNG TIN LỊCH KHÁM", visitGrid));
+        body.add(javax.swing.Box.createVerticalStrut(10));
+
+        JPanel notes = new JPanel(new GridLayout(1, 2, 12, 0));
+        notes.setOpaque(false);
         reasonField.setLineWrap(true);
         reasonField.setWrapStyleWord(true);
-        reasonField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        addRow(form, row++, "Lý do khám", new JScrollPane(reasonField));
+        notes.add(fieldCard("03. Lý do khám", reasonField, 86));
         noteField.setLineWrap(true);
         noteField.setWrapStyleWord(true);
-        noteField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        addRow(form, row, "Ghi chú", new JScrollPane(noteField));
-        JScrollPane formScroll = new JScrollPane(form);
+        notes.add(fieldCard("Ghi chú", noteField, 86));
+        body.add(sectionCard("03. THÔNG TIN BỔ SUNG", notes));
+
+        JScrollPane formScroll = new JScrollPane(body);
         formScroll.setBorder(null);
         formScroll.getVerticalScrollBar().setUnitIncrement(16);
         root.add(formScroll, BorderLayout.CENTER);
@@ -154,8 +168,10 @@ final class AppointmentDialog extends JDialog {
                 BorderFactory.createLineBorder(new Color(245, 211, 215)),
                 new EmptyBorder(7, 10, 7, 10)));
         JPanel footer = new JPanel(new BorderLayout(8, 0));
-        footer.setOpaque(false);
-        footer.setBorder(new EmptyBorder(10, 0, 0, 0));
+        footer.setBackground(Color.WHITE);
+        footer.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, MainFrame.BORDER),
+                new EmptyBorder(10, 30, 12, 14)));
         footer.add(message, BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
@@ -169,6 +185,84 @@ final class AppointmentDialog extends JDialog {
         root.add(footer, BorderLayout.SOUTH);
         getRootPane().setDefaultButton(saveButton);
         return root;
+    }
+
+    private JPanel createHeader() {
+        JPanel header = new JPanel(new BorderLayout(10, 0));
+        header.setBackground(MainFrame.NAVY);
+        header.setBorder(new EmptyBorder(12, 18, 12, 12));
+        JPanel labels = new JPanel();
+        labels.setOpaque(false);
+        labels.setLayout(new javax.swing.BoxLayout(labels, javax.swing.BoxLayout.Y_AXIS));
+        JLabel title = new JLabel(appointmentId == null ? "Đặt lịch hẹn khám" : "Cập nhật lịch hẹn");
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        JLabel subtitle = new JLabel("Tạo lịch khám mới cho bệnh nhân");
+        subtitle.setForeground(new Color(190, 215, 226));
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        labels.add(title);
+        labels.add(javax.swing.Box.createVerticalStrut(3));
+        labels.add(subtitle);
+        header.add(labels, BorderLayout.WEST);
+        JButton close = new JButton("×");
+        close.setForeground(Color.WHITE);
+        close.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        close.setBorderPainted(false);
+        close.setContentAreaFilled(false);
+        close.setFocusPainted(false);
+        close.addActionListener(event -> dispose());
+        header.add(close, BorderLayout.EAST);
+        return header;
+    }
+
+    private JPanel sectionCard(String title, JPanel content) {
+        JPanel card = new JPanel(new BorderLayout(0, 8));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(10, 12, 12, 12)));
+        JLabel heading = new JLabel(title);
+        heading.setForeground(MainFrame.TEAL);
+        heading.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        card.add(heading, BorderLayout.NORTH);
+        card.add(content, BorderLayout.CENTER);
+        card.setAlignmentX(LEFT_ALIGNMENT);
+        return card;
+    }
+
+    private JPanel labeledField(String title, java.awt.Component field) {
+        JPanel panel = new JPanel(new BorderLayout(0, 5));
+        panel.setOpaque(false);
+        JLabel label = new JLabel(title);
+        label.setForeground(MainFrame.TEXT);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        panel.add(label, BorderLayout.NORTH);
+        if (field instanceof JComboBox<?> combo) {
+            combo.setPreferredSize(new Dimension(0, 34));
+        } else if (field instanceof JSpinner spinner) {
+            spinner.setPreferredSize(new Dimension(0, 34));
+        }
+        panel.add(field, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel fieldCard(String title, JTextArea field, int height) {
+        JPanel card = new JPanel(new BorderLayout(0, 7));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(10, 12, 10, 12)));
+        JLabel label = new JLabel(title);
+        label.setForeground(MainFrame.TEXT);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        view.component.UIStyle.textArea(field);
+        JScrollPane scroll = new JScrollPane(field);
+        scroll.setBorder(null);
+        scroll.setPreferredSize(new Dimension(0, height));
+        scroll.getVerticalScrollBar().setUnitIncrement(12);
+        card.add(label, BorderLayout.NORTH);
+        card.add(scroll, BorderLayout.CENTER);
+        return card;
     }
 
     private void addRow(JPanel form, int row, String title, java.awt.Component field) {

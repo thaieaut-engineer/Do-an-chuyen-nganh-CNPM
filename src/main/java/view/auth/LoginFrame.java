@@ -32,6 +32,7 @@ import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.swing.JComponent;
 import model.auth.AuthenticatedSession;
 import view.MainFrame;
 import view.component.AppIcon;
@@ -41,7 +42,7 @@ public final class LoginFrame extends JFrame {
     private static final Logger LOGGER = Logger.getLogger(LoginFrame.class.getName());
     private static final Color BLUE = new Color(0x02B5AB);
     private static final Color TEXT = new Color(34, 48, 67);
-    private static final Color MUTED = new Color(119, 132, 149);
+    private static final Color MUTED = new Color(93, 108, 126);
     private static final Color BORDER = new Color(229, 234, 240);
     private static final Color SURFACE = new Color(248, 250, 253);
 
@@ -71,17 +72,17 @@ public final class LoginFrame extends JFrame {
 
         JPanel form = createFormPanel();
         form.setBorder(new EmptyBorder(38, 38, 36, 38));
-        JPanel formCard = new RoundedPanel(22, Color.WHITE);
+        JPanel formCard = new RoundedPanel(16, Color.WHITE);
         formCard.setLayout(new BorderLayout());
-        formCard.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(232, 237, 243)),
-                new EmptyBorder(0, 0, 0, 0)));
+        formCard.setBorder(new EmptyBorder(0, 0, 0, 0));
         formCard.add(form, BorderLayout.CENTER);
         formCard.setPreferredSize(new Dimension(392, 510));
 
         JPanel formArea = new JPanel(new GridBagLayout());
         formArea.setBackground(SURFACE);
         formArea.setBorder(new EmptyBorder(26, 28, 26, 28));
+        formArea.setPreferredSize(new Dimension(480, 0));
+        formArea.setMinimumSize(new Dimension(430, 0));
         GridBagConstraints cardConstraints = new GridBagConstraints();
         cardConstraints.fill = GridBagConstraints.BOTH;
         cardConstraints.weightx = 1;
@@ -89,7 +90,10 @@ public final class LoginFrame extends JFrame {
         cardConstraints.anchor = GridBagConstraints.CENTER;
         formArea.add(formCard, cardConstraints);
         root.add(formArea, BorderLayout.WEST);
-        root.add(new WelcomePanel(), BorderLayout.CENTER);
+        WelcomePanel welcome = new WelcomePanel();
+        welcome.setMinimumSize(new Dimension(400, 0));
+        welcome.setPreferredSize(new Dimension(540, 0));
+        root.add(welcome, BorderLayout.CENTER);
         return root;
     }
 
@@ -123,28 +127,16 @@ public final class LoginFrame extends JFrame {
         JLabel usernameLabel = fieldLabel("Tên đăng nhập");
         usernameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         fields.add(usernameLabel);
-        styleInput(username);
-        username.putClientProperty("JTextField.placeholderText", "Nhập tên đăng nhập");
         fields.add(Box.vertical(7));
-        fields.add(username);
+        fields.add(inputWithIcon(username, "user", "Nhập tên đăng nhập"));
         fields.add(Box.vertical(15));
 
         JLabel passwordLabel = fieldLabel("Mật khẩu");
         passwordLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         fields.add(passwordLabel);
-        styleInput(password);
-        password.putClientProperty("JPasswordField.placeholderText", "Nhập mật khẩu");
         fields.add(Box.vertical(7));
-        JPanel passwordRow = new JPanel(new BorderLayout(6, 0));
-        passwordRow.setOpaque(false);
+        JPanel passwordRow = passwordInput();
         passwordRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-        passwordRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        passwordRow.add(password, BorderLayout.CENTER);
-        JButton togglePassword = new JButton("Hiện", new AppIcon("eye", BLUE, 14));
-        togglePassword.setFocusPainted(false);
-        togglePassword.setForeground(BLUE);
-        togglePassword.addActionListener(event -> togglePassword(togglePassword));
-        passwordRow.add(togglePassword, BorderLayout.EAST);
         fields.add(passwordRow);
         fields.add(Box.vertical(15));
 
@@ -187,6 +179,9 @@ public final class LoginFrame extends JFrame {
         note.setAlignmentX(Component.LEFT_ALIGNMENT);
         fields.add(note);
 
+        username.addActionListener(event -> signIn());
+        password.addActionListener(event -> signIn());
+
         GridBagConstraints constraints = new GridBagConstraints();
         constraints.fill = GridBagConstraints.HORIZONTAL;
         constraints.weightx = 1;
@@ -198,10 +193,9 @@ public final class LoginFrame extends JFrame {
     private JButton createLoginButton() {
         JButton login = new JButton("Đăng nhập");
         UIStyle.primaryButton(login);
+        login.putClientProperty("FlatLaf.style", "arc: 8; focusWidth: 0");
         login.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        login.setPreferredSize(new Dimension(0, 42));
-        login.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        login.setAlignmentX(Component.LEFT_ALIGNMENT);
+        applyFieldConstraints(login);
         login.addActionListener(event -> signIn());
         return login;
     }
@@ -271,10 +265,10 @@ public final class LoginFrame extends JFrame {
     private void togglePassword(JButton toggle) {
         if (password.getEchoChar() == 0) {
             password.setEchoChar('\u2022');
-            toggle.setText("Hiện");
+            toggle.setToolTipText("Hiện mật khẩu");
         } else {
             password.setEchoChar((char) 0);
-            toggle.setText("Ẩn");
+            toggle.setToolTipText("Ẩn mật khẩu");
         }
     }
 
@@ -290,6 +284,54 @@ public final class LoginFrame extends JFrame {
         input.setPreferredSize(new Dimension(0, 38));
         input.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         input.setAlignmentX(Component.LEFT_ALIGNMENT);
+    }
+
+    private JPanel inputWithIcon(JTextField input, String iconName, String placeholder) {
+        styleInput(input);
+        input.putClientProperty("JTextField.placeholderText", placeholder);
+        input.setBorder(new EmptyBorder(8, 2, 8, 8));
+        JPanel wrapper = createInputShell();
+        JLabel icon = new JLabel(new AppIcon(iconName, MUTED, 16));
+        wrapper.add(icon, BorderLayout.WEST);
+        wrapper.add(input, BorderLayout.CENTER);
+        return wrapper;
+    }
+
+    private JPanel passwordInput() {
+        styleInput(password);
+        password.putClientProperty("JPasswordField.placeholderText", "Nhập mật khẩu");
+        password.setBorder(new EmptyBorder(8, 2, 8, 2));
+        JPanel wrapper = createInputShell();
+        wrapper.add(new JLabel(new AppIcon("lock", MUTED, 16)), BorderLayout.WEST);
+        wrapper.add(password, BorderLayout.CENTER);
+        JButton toggle = new JButton(new AppIcon("eye", BLUE, 16));
+        toggle.setToolTipText("Hiện mật khẩu");
+        toggle.setBorderPainted(false);
+        toggle.setContentAreaFilled(false);
+        toggle.setFocusPainted(false);
+        toggle.setPreferredSize(new Dimension(28, 32));
+        toggle.addActionListener(event -> togglePassword(toggle));
+        wrapper.add(toggle, BorderLayout.EAST);
+        return wrapper;
+    }
+
+    private JPanel createInputShell() {
+        JPanel wrapper = new JPanel(new BorderLayout(8, 0));
+        wrapper.setOpaque(true);
+        wrapper.setBackground(Color.WHITE);
+        wrapper.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER),
+                new EmptyBorder(0, 10, 0, 6)));
+        wrapper.putClientProperty("FlatLaf.style", "arc: 8; focusWidth: 0");
+        applyFieldConstraints(wrapper);
+        return wrapper;
+    }
+
+    private void applyFieldConstraints(JComponent component) {
+        component.setPreferredSize(new Dimension(0, 40));
+        component.setMinimumSize(new Dimension(0, 40));
+        component.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        component.setAlignmentX(Component.LEFT_ALIGNMENT);
     }
 
     private static final class Box {

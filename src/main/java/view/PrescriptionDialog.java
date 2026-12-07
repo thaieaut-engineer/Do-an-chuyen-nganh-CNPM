@@ -10,7 +10,9 @@ import java.awt.Font;
 import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -25,6 +27,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JComboBox;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -65,10 +68,15 @@ final class PrescriptionDialog extends JDialog {
     private final JTextArea instructionsField = new JTextArea(3, 24);
     private final JTextArea directionsField = new JTextArea(2, 30);
     private final JLabel visitInfo = new JLabel(" ");
+    private final JLabel patientSummary = new JLabel("—");
+    private final JLabel doctorSummary = new JLabel("—");
+    private final JLabel recordSummary = new JLabel("—");
+    private final JLabel lineCountLabel = new JLabel("03. DANH SÁCH THUỐC TRONG ĐƠN (0)");
     private final JLabel message = new JLabel(" ");
     private final JButton addLineButton = new JButton("Thêm thuốc");
-    private final JButton newLineButton = new JButton("Dòng mới");
-    private final JButton removeLineButton = new JButton("Bỏ dòng thuốc");
+    private final JButton newLineButton = new JButton("Nhập lại");
+    private final JButton editLineButton = new JButton("Chỉnh sửa thuốc");
+    private final JButton removeLineButton = new JButton("Xóa thuốc");
     private final JButton saveButton = new JButton("Lưu đơn thuốc");
     private final JButton cancelButton = new JButton("Đóng");
     private final DefaultTableModel lineModel = new DefaultTableModel(
@@ -102,6 +110,7 @@ final class PrescriptionDialog extends JDialog {
         this.prescriptionBUS = prescriptionBUS;
         this.prescriptionId = prescriptionId;
         this.onSaved = onSaved;
+        setUndecorated(true);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(createContent());
         Dimension available = GraphicsEnvironment.getLocalGraphicsEnvironment()
@@ -117,74 +126,73 @@ final class PrescriptionDialog extends JDialog {
     }
 
     private JPanel createContent() {
-        JPanel root = new JPanel(new BorderLayout(0, 10));
-        root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(18, 22, 16, 22));
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(new Color(242, 246, 250));
+        root.add(createHeader(), BorderLayout.NORTH);
 
-        JPanel header = new JPanel(new GridBagLayout());
-        header.setOpaque(false);
-        if (prescriptionId == null) {
-            addRow(header, 0, "Lượt khám *", visitCombo);
-        } else {
-            addRow(header, 0, "Mã đơn thuốc", new JLabel(prescriptionId.toString()));
-        }
-        visitInfo.setForeground(MainFrame.MUTED);
-        addRow(header, 1, "Bệnh nhân / bác sĩ", visitInfo);
-        directionsField.setLineWrap(true);
-        directionsField.setWrapStyleWord(true);
-        directionsField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        view.component.UIStyle.comboBox(visitCombo);
-        view.component.UIStyle.textArea(directionsField);
-        directionsField.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(6, 8, 6, 8)));
-        JScrollPane directionsScroll = new JScrollPane(directionsField);
-        directionsScroll.setPreferredSize(new Dimension(0, 52));
-        addRow(header, 2, "Lời dặn", directionsScroll);
+        JPanel contentPanel = new DialogContentPanel();
+        contentPanel.setLayout(new BoxLayout(contentPanel, BoxLayout.Y_AXIS));
+        contentPanel.setBackground(new Color(242, 246, 250));
+        contentPanel.setBorder(new EmptyBorder(12, 14, 14, 14));
 
-        JPanel contextCard = new JPanel(new BorderLayout());
-        contextCard.setOpaque(false);
-        contextCard.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(8, 12, 8, 12)));
-        contextCard.add(header, BorderLayout.CENTER);
+        contentPanel.add(createSection("01. THÔNG TIN LƯỢT KHÁM", createVisitContext()));
+        contentPanel.add(Box.createVerticalStrut(8));
+        contentPanel.add(createSection("02. THÊM THUỐC VÀO ĐƠN", createMedicationForm()));
+        contentPanel.add(Box.createVerticalStrut(8));
 
-        JPanel medicationForm = createMedicationForm();
-        JPanel center = new JPanel();
-        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
-        center.setOpaque(false);
-        JLabel linesTitle = new JLabel("Danh sách thuốc trong đơn");
-        linesTitle.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        linesTitle.setForeground(MainFrame.TEXT);
-        center.add(linesTitle);
-        center.add(Box.createVerticalStrut(6));
-        center.add(medicationForm);
-        center.add(Box.createVerticalStrut(10));
         configureLineTable();
         JScrollPane tableScroll = new JScrollPane(lineTable);
         tableScroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         tableScroll.getViewport().setBackground(Color.WHITE);
-        tableScroll.setPreferredSize(new Dimension(0, 260));
+        tableScroll.setPreferredSize(new Dimension(0, 170));
         tableScroll.setMinimumSize(new Dimension(100, 120));
-        tableScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 310));
-        center.add(tableScroll);
+        JPanel tableContent = new JPanel(new BorderLayout(0, 8));
+        tableContent.setOpaque(false);
+        JPanel tableActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        tableActions.setOpaque(false);
+        styleButton(editLineButton, false);
+        styleButton(removeLineButton, false);
+        editLineButton.addActionListener(event -> {
+            if (lineTable.getSelectedRow() < 0) {
+                setMessage("Chọn một thuốc trong danh sách để chỉnh sửa.", true);
+                return;
+            }
+            loadSelectedLine();
+        });
+        tableActions.add(editLineButton);
+        tableActions.add(removeLineButton);
+        tableContent.add(tableActions, BorderLayout.NORTH);
+        tableContent.add(tableScroll, BorderLayout.CENTER);
+        contentPanel.add(createSection(lineCountLabel, tableContent));
+        contentPanel.add(Box.createVerticalStrut(8));
 
-        JPanel main = new JPanel(new BorderLayout(0, 10));
-        main.setOpaque(false);
-        main.add(contextCard, BorderLayout.NORTH);
-        main.add(center, BorderLayout.CENTER);
-        root.add(main, BorderLayout.CENTER);
+        directionsField.setLineWrap(true);
+        directionsField.setWrapStyleWord(true);
+        view.component.UIStyle.textArea(directionsField);
+        directionsField.setPreferredSize(new Dimension(0, 48));
+        contentPanel.add(createSection("04. LỜI DẶN CỦA BÁC SĨ", directionsField));
+
+        JScrollPane contentScroll = new JScrollPane(contentPanel,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        contentScroll.setBorder(null);
+        contentScroll.getViewport().setBackground(new Color(242, 246, 250));
+        contentScroll.getVerticalScrollBar().setUnitIncrement(16);
+        root.add(contentScroll, BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new BorderLayout(8, 0));
-        footer.setOpaque(false);
+        footer.setBackground(Color.WHITE);
+        footer.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, MainFrame.BORDER),
+                new EmptyBorder(10, 16, 12, 14)));
         message.setForeground(MainFrame.MUTED);
         message.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        footer.add(message, BorderLayout.CENTER);
+        footer.add(message, BorderLayout.WEST);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
         cancelButton.addActionListener(event -> dispose());
-        view.component.UIStyle.secondaryButton(cancelButton);
-        view.component.UIStyle.primaryButton(saveButton);
+        styleButton(cancelButton, false);
+        styleButton(saveButton, true);
         saveButton.addActionListener(event -> save());
         actions.add(cancelButton);
         actions.add(saveButton);
@@ -195,18 +203,118 @@ final class PrescriptionDialog extends JDialog {
         return root;
     }
 
+    private JPanel createVisitContext() {
+        JPanel context = new JPanel(new BorderLayout(0, 10));
+        context.setOpaque(false);
+        JPanel visitSelection = new JPanel(new BorderLayout(8, 0));
+        visitSelection.setOpaque(false);
+        JLabel visitLabel = new JLabel(prescriptionId == null ? "Lượt khám *" : "Mã đơn thuốc");
+        visitLabel.setForeground(MainFrame.TEXT);
+        visitLabel.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        visitSelection.add(visitLabel, BorderLayout.WEST);
+        if (prescriptionId == null) {
+            visitSelection.add(visitCombo, BorderLayout.CENTER);
+        } else {
+            JLabel id = new JLabel(prescriptionId.toString());
+            id.setForeground(MainFrame.TEXT);
+            visitSelection.add(id, BorderLayout.CENTER);
+        }
+        view.component.UIStyle.comboBox(visitCombo);
+        visitCombo.setPreferredSize(new Dimension(0, 36));
+        visitCombo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(
+                    javax.swing.JList<?> list, Object value, int index,
+                    boolean selected, boolean focused) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(
+                        list, value, index, selected, focused);
+                if (value instanceof EligiblePrescriptionVisit visit) {
+                    label.setText("Lượt " + visit.maLuotKham() + " · "
+                            + safe(visit.tenBenhNhan()) + " · "
+                            + safe(visit.tenBacSi()) + " · "
+                            + displayStatus(visit.trangThaiLuotKham()));
+                }
+                return label;
+            }
+        });
+        context.add(visitSelection, BorderLayout.NORTH);
+        JPanel infoColumns = new JPanel(new GridLayout(1, 3, 10, 0));
+        infoColumns.setOpaque(false);
+        infoColumns.add(infoCard("Bệnh nhân", patientSummary));
+        infoColumns.add(infoCard("Bác sĩ phụ trách", doctorSummary));
+        infoColumns.add(infoCard("Phiếu khám", recordSummary));
+        context.add(infoColumns, BorderLayout.CENTER);
+        return context;
+    }
+
+    private JPanel createSection(String title, JComponent content) {
+        JLabel heading = new JLabel(title);
+        heading.setForeground(MainFrame.TEAL);
+        heading.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        return createSection(heading, content);
+    }
+
+    private JPanel createSection(JLabel heading, JComponent content) {
+        JPanel section = new JPanel(new BorderLayout(0, 8));
+        section.setBackground(Color.WHITE);
+        section.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(10, 12, 12, 12)));
+        section.setAlignmentX(LEFT_ALIGNMENT);
+        section.setMaximumSize(new Dimension(Integer.MAX_VALUE, 10000));
+        heading.setForeground(MainFrame.TEAL);
+        heading.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        section.add(heading, BorderLayout.NORTH);
+        section.add(content, BorderLayout.CENTER);
+        return section;
+    }
+
+    private JPanel infoCard(String title, JLabel value) {
+        JPanel card = new JPanel(new BorderLayout(0, 3));
+        card.setBackground(new Color(247, 249, 252));
+        card.setBorder(new EmptyBorder(7, 9, 7, 9));
+        JLabel label = new JLabel(title);
+        label.setForeground(MainFrame.MUTED);
+        label.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        value.setForeground(MainFrame.TEXT);
+        value.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        card.add(label, BorderLayout.NORTH);
+        card.add(value, BorderLayout.CENTER);
+        return card;
+    }
+
+    private JPanel createHeader() {
+        JPanel header = new JPanel(new BorderLayout(10, 0));
+        header.setBackground(MainFrame.NAVY);
+        header.setBorder(new EmptyBorder(12, 18, 12, 12));
+        JPanel labels = new JPanel();
+        labels.setOpaque(false);
+        labels.setLayout(new BoxLayout(labels, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel(prescriptionId == null ? "Tạo đơn thuốc" : "Chỉnh sửa đơn thuốc");
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        JLabel subtitle = new JLabel("Kê đơn thuốc cho bệnh nhân theo lượt khám");
+        subtitle.setForeground(new Color(190, 215, 226));
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        labels.add(title);
+        labels.add(Box.createVerticalStrut(3));
+        labels.add(subtitle);
+        header.add(labels, BorderLayout.WEST);
+        JButton close = new JButton("×");
+        close.setForeground(Color.WHITE);
+        close.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        close.setBorderPainted(false);
+        close.setContentAreaFilled(false);
+        close.setFocusPainted(false);
+        close.addActionListener(event -> dispose());
+        header.add(close, BorderLayout.EAST);
+        return header;
+    }
+
     private JPanel createMedicationForm() {
         JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(new Color(0xF9FBFC));
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(8, 10, 8, 10)));
-        JLabel formTitle = new JLabel("Thêm thuốc vào đơn");
-        formTitle.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        formTitle.setForeground(MainFrame.TEXT);
-        formTitle.setBorder(new EmptyBorder(0, 0, 8, 0));
-        formTitle.setAlignmentX(LEFT_ALIGNMENT);
+        card.setOpaque(false);
         medicationSearch.setPreferredSize(new Dimension(150, 34));
         medicationCombo.setPreferredSize(new Dimension(240, 34));
         doseField.setPreferredSize(new Dimension(130, 34));
@@ -217,7 +325,7 @@ final class PrescriptionDialog extends JDialog {
         unitField.setPreferredSize(new Dimension(90, 34));
         instructionsField.setLineWrap(true);
         instructionsField.setWrapStyleWord(true);
-        instructionsField.setRows(4);
+        instructionsField.setRows(2);
         instructionsField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         instructionsField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
@@ -233,8 +341,8 @@ final class PrescriptionDialog extends JDialog {
         view.component.UIStyle.textArea(instructionsField);
 
         JScrollPane instructionScroll = new JScrollPane(instructionsField);
-        instructionScroll.setPreferredSize(new Dimension(300, 92));
-        instructionScroll.setMinimumSize(new Dimension(260, 82));
+        instructionScroll.setPreferredSize(new Dimension(300, 62));
+        instructionScroll.setMinimumSize(new Dimension(260, 58));
 
         addLineButton.addActionListener(event -> addOrUpdateLine());
         newLineButton.addActionListener(event -> clearLineEditor());
@@ -255,54 +363,44 @@ final class PrescriptionDialog extends JDialog {
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         actions.setOpaque(false);
-        view.component.UIStyle.primaryButton(addLineButton);
-        view.component.UIStyle.secondaryButton(newLineButton);
-        view.component.UIStyle.dangerButton(removeLineButton);
+        styleButton(addLineButton, true);
+        styleButton(newLineButton, false);
+        styleButton(removeLineButton, false);
         actions.add(addLineButton);
         actions.add(newLineButton);
-        actions.add(removeLineButton);
-        instructionGroup.setPreferredSize(new Dimension(300, 102));
-        instructionGroup.setMinimumSize(new Dimension(260, 92));
-        instructionGroup.setMaximumSize(new Dimension(360, 112));
+        instructionGroup.setPreferredSize(new Dimension(300, 72));
+        instructionGroup.setMinimumSize(new Dimension(260, 68));
+        instructionGroup.setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
         instructionGroup.setAlignmentX(LEFT_ALIGNMENT);
 
         JPanel fields = new JPanel();
         fields.setOpaque(false);
         fields.setLayout(new BoxLayout(fields, BoxLayout.Y_AXIS));
-        formTitle.setAlignmentX(LEFT_ALIGNMENT);
-        fields.add(formTitle);
         fields.add(medicineRow);
-        fields.add(Box.createVerticalStrut(9));
+        fields.add(Box.createVerticalStrut(8));
         fields.add(usageRow);
-        fields.add(Box.createVerticalStrut(9));
+        fields.add(Box.createVerticalStrut(8));
+        fields.add(instructionGroup);
+        fields.add(Box.createVerticalStrut(8));
+        actions.setAlignmentX(LEFT_ALIGNMENT);
         fields.add(actions);
-
-        JPanel editor = new JPanel(new GridBagLayout());
-        editor.setOpaque(false);
-        GridBagConstraints instructionConstraints = new GridBagConstraints();
-        instructionConstraints.gridx = 0;
-        instructionConstraints.gridy = 0;
-        instructionConstraints.weightx = 0.30;
-        instructionConstraints.weighty = 1;
-        instructionConstraints.fill = GridBagConstraints.BOTH;
-        instructionConstraints.anchor = GridBagConstraints.NORTHWEST;
-        instructionConstraints.insets = new Insets(0, 0, 0, 10);
-        editor.add(instructionGroup, instructionConstraints);
-
-        GridBagConstraints fieldsConstraints = new GridBagConstraints();
-        fieldsConstraints.gridx = 1;
-        fieldsConstraints.gridy = 0;
-        fieldsConstraints.weightx = 0.70;
-        fieldsConstraints.weighty = 1;
-        fieldsConstraints.fill = GridBagConstraints.BOTH;
-        fieldsConstraints.anchor = GridBagConstraints.NORTHWEST;
-        fieldsConstraints.insets = new Insets(0, 0, 0, 0);
-        editor.add(fields, fieldsConstraints);
-        card.add(editor);
+        card.add(fields);
         card.setAlignmentX(LEFT_ALIGNMENT);
-        card.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 240));
         return card;
+    }
+
+    private void styleButton(JButton button, boolean primary) {
+        if (primary) {
+            view.component.UIStyle.primaryButton(button);
+        } else {
+            view.component.UIStyle.secondaryButton(button);
+        }
+        button.putClientProperty("JButton.buttonType", "roundRect");
+        button.putClientProperty("FlatLaf.style", "arc: 7; focusWidth: 0");
+        button.setMargin(new Insets(7, 12, 7, 12));
+        Dimension preferred = button.getPreferredSize();
+        button.setPreferredSize(new Dimension(preferred.width, 36));
     }
 
     private JPanel createFieldRow(
@@ -416,6 +514,8 @@ final class PrescriptionDialog extends JDialog {
                             lines.add(row);
                             appendLineToTable(row);
                         }
+                        lineCountLabel.setText("03. DANH SÁCH THUỐC TRONG ĐƠN ("
+                                + lines.size() + ")");
                     }
                     loading = false;
                     allowSave = true;
@@ -621,6 +721,7 @@ final class PrescriptionDialog extends JDialog {
         for (LineRow row : lines) {
             appendLineToTable(row);
         }
+        lineCountLabel.setText("03. DANH SÁCH THUỐC TRONG ĐƠN (" + lines.size() + ")");
     }
 
     private void appendLineToTable(LineRow row) {
@@ -657,6 +758,9 @@ final class PrescriptionDialog extends JDialog {
                 (EligiblePrescriptionVisit) visitCombo.getSelectedItem();
         if (visit == null) {
             visitInfo.setText("Không có lượt khám phù hợp.");
+            patientSummary.setText("—");
+            doctorSummary.setText("—");
+            recordSummary.setText("—");
             return;
         }
         visitInfo.setText("BN " + visit.maBenhNhan() + " · " + visit.tenBenhNhan()
@@ -666,6 +770,13 @@ final class PrescriptionDialog extends JDialog {
                 + (visit.maPhieuKham() == null ? " · Chưa có phiếu khám"
                         : " · Phiếu " + visit.maPhieuKham()
                                 + " (" + safe(visit.trangThaiPhieuKham()) + ")"));
+        patientSummary.setText(summaryHtml(safe(visit.tenBenhNhan()),
+                visit.maBenhNhan() + " · " + safe(visit.gioiTinh()) + " · " + date(visit.ngaySinh())));
+        doctorSummary.setText(summaryHtml("BS. " + safe(visit.tenBacSi()),
+                safe(visit.tenChuyenKhoa())));
+        recordSummary.setText(summaryHtml(visit.maPhieuKham() == null
+                        ? "Chưa có phiếu khám" : "PK" + visit.maPhieuKham(),
+                displayStatus(visit.trangThaiPhieuKham())));
     }
 
     private void showLoadedVisit() {
@@ -675,6 +786,31 @@ final class PrescriptionDialog extends JDialog {
         visitInfo.setText("BN " + loadedDetail.maBenhNhan() + " · "
                 + loadedDetail.tenBenhNhan() + " · BS: " + loadedDetail.tenBacSi()
                 + " · Lượt " + loadedDetail.maLuotKham());
+        patientSummary.setText(summaryHtml(safe(loadedDetail.tenBenhNhan()),
+                loadedDetail.maBenhNhan() + " · " + safe(loadedDetail.gioiTinh())
+                        + " · " + date(loadedDetail.ngaySinh())));
+        doctorSummary.setText(summaryHtml("BS. " + safe(loadedDetail.tenBacSi()),
+                safe(loadedDetail.tenChuyenKhoa())));
+        recordSummary.setText(summaryHtml("PK" + loadedDetail.maDonThuoc(),
+                "Trạng thái: " + displayStatus(loadedDetail.trangThai())));
+    }
+
+    private String summaryHtml(String main, String detail) {
+        return "<html>" + main + "<br><font color='#778495'><small>"
+                + detail + "</small></font></html>";
+    }
+
+    private String displayStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "DangKham" -> "Đang khám";
+            case "ChoKetQua" -> "Chờ kết quả";
+            case "Nhap" -> "Nháp";
+            case "ChoThucHien" -> "Chờ thực hiện";
+            case "DangThucHien" -> "Đang thực hiện";
+            case "HoanTat" -> "Hoàn tất";
+            case "DaHuy" -> "Đã hủy";
+            default -> status == null || status.isBlank() ? "Chưa cập nhật" : status;
+        };
     }
 
     private void save() {
@@ -761,6 +897,7 @@ final class PrescriptionDialog extends JDialog {
         instructionsField.setEnabled(enabled);
         addLineButton.setEnabled(enabled);
         newLineButton.setEnabled(enabled);
+        editLineButton.setEnabled(enabled);
         removeLineButton.setEnabled(enabled);
         lineTable.setEnabled(enabled);
         saveButton.setEnabled(enabled && allowSave);
@@ -793,27 +930,6 @@ final class PrescriptionDialog extends JDialog {
                 this, detail, "Kê đơn thuốc", JOptionPane.ERROR_MESSAGE);
     }
 
-    private void addRow(JPanel form, int row, String title, java.awt.Component component) {
-        JLabel label = new JLabel(title);
-        label.setForeground(MainFrame.TEXT);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        GridBagConstraints labelConstraints = new GridBagConstraints();
-        labelConstraints.gridx = 0;
-        labelConstraints.gridy = row;
-        labelConstraints.anchor = GridBagConstraints.NORTHWEST;
-        labelConstraints.insets = new Insets(5, 0, 5, 12);
-        form.add(label, labelConstraints);
-
-        GridBagConstraints field = new GridBagConstraints();
-        field.gridx = 1;
-        field.gridy = row;
-        field.weightx = 1;
-        field.fill = GridBagConstraints.HORIZONTAL;
-        field.anchor = GridBagConstraints.NORTHWEST;
-        field.insets = new Insets(4, 0, 4, 0);
-        form.add(component, field);
-    }
-
     private String date(java.time.LocalDate value) {
         return value == null ? "—" : DateTimeFormatter.ofPattern("dd/MM/yyyy").format(value);
     }
@@ -828,6 +944,36 @@ final class PrescriptionDialog extends JDialog {
 
     private String emptyToNull(String value) {
         return value == null || value.isBlank() ? null : value;
+    }
+
+    private static final class DialogContentPanel extends JPanel
+            implements javax.swing.Scrollable {
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation,
+                int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation,
+                int direction) {
+            return Math.max(visibleRect.height - 24, 24);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 
     private record DialogData(
