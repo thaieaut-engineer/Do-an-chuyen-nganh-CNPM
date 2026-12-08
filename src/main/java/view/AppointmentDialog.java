@@ -35,6 +35,7 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
+import view.component.UIStyle;
 import model.appointment.AppointmentDoctor;
 import model.appointment.AppointmentDraft;
 import model.appointment.AppointmentPatient;
@@ -88,7 +89,7 @@ final class AppointmentDialog extends JDialog {
         setMinimumSize(new Dimension(560, 560));
         setSize(620, 620);
         setLocationRelativeTo(null);
-        appointmentDate.setEditor(new JSpinner.DateEditor(appointmentDate, "dd/MM/yyyy"));
+        UIStyle.dateSpinner(appointmentDate, "dd/MM/yyyy");
         Date today = Date.from(LocalDate.now()
                 .atStartOfDay(ZoneId.systemDefault()).toInstant());
         appointmentDate.setValue(today);

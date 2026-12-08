@@ -326,18 +326,29 @@ public class MainFrame extends JFrame {
         } else {
             page = new ModulePanel(title);
         }
-        JScrollPane scrollPane = new JScrollPane(page);
-        scrollPane.setBorder(null);
-        scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(9, 0));
-        scrollPane.getVerticalScrollBar().setUnitIncrement(18);
-        scrollPane.getViewport().setBackground(PAGE);
+        java.awt.Component pageView = page;
+        if (!(page instanceof PatientPanel)
+                && !(page instanceof AppointmentPanel)
+                && !(page instanceof VisitPanel)
+                && !(page instanceof MedicalRecordPanel)
+                && !(page instanceof ServiceOrderPanel)
+                && !(page instanceof PrescriptionPanel)
+                && !(page instanceof MedicineWarehousePanel)
+                && !(page instanceof ChemicalWarehousePanel)) {
+            JScrollPane scrollPane = new JScrollPane(page);
+            scrollPane.setBorder(null);
+            scrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            scrollPane.getVerticalScrollBar().setPreferredSize(new Dimension(9, 0));
+            scrollPane.getVerticalScrollBar().setUnitIncrement(18);
+            scrollPane.getViewport().setBackground(PAGE);
+            pageView = scrollPane;
+        }
         if ("Tổng quan".equals(title)) {
             overviewHost.removeAll();
-            overviewHost.add(scrollPane, BorderLayout.CENTER);
+            overviewHost.add(pageView, BorderLayout.CENTER);
         } else {
             pageHost.removeAll();
-            pageHost.add(scrollPane, BorderLayout.CENTER);
+            pageHost.add(pageView, BorderLayout.CENTER);
         }
         updateStatisticsTab(title, page);
         showWorkspaceLayout("Tổng quan".equals(title));
@@ -369,7 +380,7 @@ public class MainFrame extends JFrame {
         statisticsPage.add(statisticsHeading(title));
         statisticsPage.add(Box.createVerticalStrut(16));
         statistics.setAlignmentX(JPanel.LEFT_ALIGNMENT);
-        statistics.setMaximumSize(new Dimension(Integer.MAX_VALUE, 112));
+        statistics.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
         statisticsPage.add(statistics);
         statisticsPage.add(Box.createVerticalGlue());
         JScrollPane statisticsScroll = new JScrollPane(statisticsPage);

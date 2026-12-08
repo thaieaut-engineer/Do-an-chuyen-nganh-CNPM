@@ -43,6 +43,7 @@ import model.appointment.AppointmentDoctor;
 import model.appointment.AppointmentSpecialty;
 import model.auth.AuthenticatedSession;
 import view.component.UIStyle;
+import view.component.AppIcon;
 import model.visit.VisitDetail;
 import model.visit.VisitFilter;
 import model.visit.VisitListItem;
@@ -111,8 +112,8 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         configureDateSpinner(toDate);
         setLayout(new BorderLayout());
         setBackground(MainFrame.PAGE);
-        setBorder(new EmptyBorder(24, 28, 28, 28));
-        add(createContent(), BorderLayout.NORTH);
+        setBorder(new EmptyBorder(18, 22, 18, 22));
+        add(createContent(), BorderLayout.CENTER);
         configureTable();
         configureEvents();
         loadReferences();
@@ -124,12 +125,16 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
     }
 
     private JPanel createContent() {
-        JPanel content = new JPanel();
+        JPanel content = new JPanel(new BorderLayout());
         content.setOpaque(false);
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.add(createFilters());
-        content.add(gap(12));
-        content.add(createListCard());
+        JPanel headerAndFilters = new JPanel(new BorderLayout(0, 8));
+        headerAndFilters.setOpaque(false);
+        JPanel heading = createHeading();
+        heading.setBorder(new EmptyBorder(0, 0, 0, 0));
+        headerAndFilters.add(heading, BorderLayout.NORTH);
+        headerAndFilters.add(createFilters(), BorderLayout.CENTER);
+        content.add(headerAndFilters, BorderLayout.NORTH);
+        content.add(createListCard(), BorderLayout.CENTER);
         return content;
     }
 
@@ -140,7 +145,7 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         labels.setOpaque(false);
         labels.setLayout(new BoxLayout(labels, BoxLayout.Y_AXIS));
         JLabel title = new JLabel("Quản lý lượt khám");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 25));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 22));
         title.setForeground(MainFrame.TEXT);
         JLabel subtitle = new JLabel("Theo dõi lượt khám và tiến độ phục vụ bệnh nhân.");
         subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
@@ -149,7 +154,7 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         labels.add(gap(5));
         labels.add(subtitle);
 
-        heading.add(labels, BorderLayout.WEST);
+        heading.add(labels, BorderLayout.CENTER);
         return heading;
     }
 
@@ -191,51 +196,72 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
     }
 
     private JPanel createFilters() {
-        JPanel card = new JPanel(new BorderLayout());
+        JPanel card = new JPanel(new BorderLayout(0, 8));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(10, 14, 10, 14)));
-        JPanel filters = new JPanel(new GridLayout(2, 1, 0, 7));
+                new EmptyBorder(8, 12, 8, 12)));
+        JPanel filters = new JPanel(new GridLayout(2, 1, 0, 6));
         filters.setOpaque(false);
 
-        JPanel primaryRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        JPanel primaryRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         primaryRow.setOpaque(false);
         searchField.putClientProperty(
                 "JTextField.placeholderText",
-                "Mã lượt, mã bệnh nhân, tên, điện thoại, bác sĩ hoặc mã lịch hẹn");
-        searchField.setPreferredSize(new Dimension(340, 34));
+                "Mã lượt, bệnh nhân, SĐT, bác sĩ...");
+        searchField.setPreferredSize(new Dimension(300, 38));
         UIStyle.field(searchField);
         primaryRow.add(searchField);
         searchButton.addActionListener(event -> resetAndLoad());
         UIStyle.secondaryButton(searchButton);
+        standardizeButton(searchButton);
         primaryRow.add(searchButton);
         dateRangeEnabled.setOpaque(false);
+        dateRangeEnabled.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        dateRangeEnabled.setMargin(new java.awt.Insets(0, 0, 0, 4));
         primaryRow.add(dateRangeEnabled);
         JLabel fromLabel = new JLabel("Từ");
         JLabel toLabel = new JLabel("Đến");
+        fromLabel.setPreferredSize(new Dimension(25, 38));
+        toLabel.setPreferredSize(new Dimension(28, 38));
+        fromLabel.setVerticalAlignment(JLabel.CENTER);
+        toLabel.setVerticalAlignment(JLabel.CENTER);
         primaryRow.add(fromLabel);
         primaryRow.add(fromDate);
         primaryRow.add(toLabel);
         primaryRow.add(toDate);
         filters.add(primaryRow);
 
-        JPanel secondaryRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        JPanel secondaryRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         secondaryRow.setOpaque(false);
         clearButton.addActionListener(event -> clearFilters());
-        specialtyFilter.setPreferredSize(new Dimension(190, 34));
-        doctorFilter.setPreferredSize(new Dimension(240, 34));
-        statusFilter.setPreferredSize(new Dimension(150, 34));
+        specialtyFilter.setPreferredSize(new Dimension(190, 38));
+        doctorFilter.setPreferredSize(new Dimension(240, 38));
+        statusFilter.setPreferredSize(new Dimension(150, 38));
         UIStyle.comboBox(statusFilter);
         UIStyle.comboBox(specialtyFilter);
         UIStyle.comboBox(doctorFilter);
         UIStyle.secondaryButton(clearButton);
+        clearButton.setText("Đặt lại bộ lọc");
+        clearButton.setIcon(new AppIcon("refresh", MainFrame.MUTED, 15));
+        clearButton.setForeground(MainFrame.MUTED);
+        clearButton.setBackground(Color.WHITE);
+        clearButton.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(8, 12, 8, 12)));
+        clearButton.putClientProperty("FlatLaf.style",
+                "arc: 8; focusWidth: 0; hoverBackground: #F1F4F6");
+        standardizeButton(clearButton);
+        refreshButton.addActionListener(event -> refreshData());
+        UIStyle.secondaryButton(refreshButton);
+        standardizeButton(refreshButton);
         secondaryRow.add(statusFilter);
         if (!isDoctor()) {
             secondaryRow.add(specialtyFilter);
             secondaryRow.add(doctorFilter);
         }
         secondaryRow.add(clearButton);
+        secondaryRow.add(refreshButton);
         filters.add(secondaryRow);
         card.add(filters, BorderLayout.CENTER);
         return card;
@@ -246,24 +272,21 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(14, 14, 10, 14)));
+                new EmptyBorder(10, 12, 10, 12)));
         JPanel titleBar = new JPanel(new BorderLayout());
         titleBar.setOpaque(false);
         JLabel title = new JLabel("Danh sách lượt khám");
         title.setFont(new Font("Segoe UI", Font.BOLD, 14));
         title.setForeground(MainFrame.TEXT);
         titleBar.add(title, BorderLayout.WEST);
-        JPanel rowActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        rowActions.setOpaque(false);
-        refreshButton.addActionListener(event -> refreshData());
-        rowActions.add(refreshButton);
-        titleBar.add(rowActions, BorderLayout.EAST);
+        titleBar.add(createActionToolbar(), BorderLayout.EAST);
         card.add(titleBar, BorderLayout.NORTH);
 
         JScrollPane tableScroll = new JScrollPane(table);
         tableScroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         tableScroll.getViewport().setBackground(Color.WHITE);
-        tableScroll.setPreferredSize(new Dimension(0, 430));
+        tableScroll.setPreferredSize(new Dimension(0, 0));
+        tableScroll.setMinimumSize(new Dimension(0, 0));
         card.add(tableScroll, BorderLayout.CENTER);
         card.add(createFooter(), BorderLayout.SOUTH);
         return card;
@@ -283,6 +306,10 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         info.add(message, BorderLayout.CENTER);
         JPanel paging = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         paging.setOpaque(false);
+        UIStyle.secondaryButton(previousButton);
+        UIStyle.secondaryButton(nextButton);
+        standardizeButton(previousButton);
+        standardizeButton(nextButton);
         previousButton.addActionListener(event -> {
             if (currentPage > 0) {
                 currentPage--;
@@ -303,9 +330,31 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         return footer;
     }
 
+    private JPanel createActionToolbar() {
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        toolbar.setOpaque(false);
+        UIStyle.secondaryButton(detailButton);
+        standardizeButton(detailButton);
+        detailButton.addActionListener(event -> showSelectedDetail());
+        toolbar.add(detailButton);
+        if (session.hasPermission("KHAM_CHIDINH")) {
+            UIStyle.secondaryButton(serviceOrdersButton);
+            standardizeButton(serviceOrdersButton);
+            serviceOrdersButton.addActionListener(event -> showSelectedServiceOrders());
+            toolbar.add(serviceOrdersButton);
+        }
+        if (session.hasPermission("KHAM_HOSO")) {
+            UIStyle.primaryButton(advanceButton);
+            standardizeButton(advanceButton);
+            advanceButton.addActionListener(event -> advanceSelected());
+            toolbar.add(advanceButton);
+        }
+        return toolbar;
+    }
+
     private void configureTable() {
         UIStyle.table(table);
-        table.setRowHeight(36);
+        table.setRowHeight(39);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.setFillsViewportHeight(true);
@@ -319,11 +368,13 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         header.setBackground(new Color(0xF5F7FA));
         header.setReorderingAllowed(false);
         table.getColumnModel().getColumn(8).setCellRenderer(new StatusRenderer());
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-        int[] widths = {90, 95, 180, 150, 150, 95, 140, 140, 110};
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
+        int[] widths = {78, 82, 170, 145, 140, 95, 180, 180, 110};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
+        table.getColumnModel().getColumn(6).setMinWidth(165);
+        table.getColumnModel().getColumn(7).setMinWidth(165);
         table.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 updateSelectionActions();
@@ -743,6 +794,7 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         } else {
             advanceButton.setText("Cập nhật trạng thái");
         }
+        standardizeButton(advanceButton);
     }
 
     private void clearFilters() {
@@ -774,10 +826,15 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
     }
 
     private void configureDateSpinner(JSpinner spinner) {
-        spinner.setEditor(new JSpinner.DateEditor(spinner, "dd/MM/yyyy"));
+        UIStyle.dateSpinner(spinner, "dd/MM/yyyy");
+        javax.swing.JFormattedTextField dateField = ((JSpinner.DateEditor) spinner.getEditor()).getTextField();
+        dateField.setDisabledTextColor(MainFrame.MUTED);
+        dateField.setToolTipText("Định dạng ngày: dd/MM/yyyy");
         spinner.setValue(today());
         spinner.setEnabled(false);
-        spinner.setPreferredSize(new Dimension(120, 32));
+        spinner.setOpaque(true);
+        spinner.setBackground(Color.WHITE);
+        spinner.putClientProperty("FlatLaf.style", "arc: 8; focusWidth: 1; focusedBorderColor: #0D9488");
     }
 
     private Date today() {
@@ -838,6 +895,10 @@ final class VisitPanel extends JPanel implements FunctionStatisticsProvider {
         gap.setPreferredSize(new Dimension(1, height));
         gap.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
         return gap;
+    }
+
+    private void standardizeButton(JButton button) {
+        UIStyle.compactButton(button);
     }
 
     private String formatTime(LocalDateTime value) {

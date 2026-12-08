@@ -7,7 +7,10 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.RenderingHints;
 import java.awt.print.PrinterException;
 import java.io.File;
 import java.nio.file.Path;
@@ -120,9 +123,9 @@ final class PatientPanel extends JPanel {
 
         setLayout(new BorderLayout());
         setBackground(MainFrame.PAGE);
-        setBorder(new EmptyBorder(25, 28, 30, 28));
+        setBorder(new EmptyBorder(18, 22, 18, 22));
         configureListActions();
-        add(createContent(), BorderLayout.NORTH);
+        add(createContent(), BorderLayout.CENTER);
         loadPatients();
     }
 
@@ -131,17 +134,19 @@ final class PatientPanel extends JPanel {
     }
 
     private JPanel createContent() {
-        JPanel content = new JPanel();
+        JPanel content = new JPanel(new BorderLayout());
         content.setOpaque(false);
-        content.setLayout(new javax.swing.BoxLayout(content, javax.swing.BoxLayout.Y_AXIS));
-        content.add(createHeading());
-        content.add(gap(18));
-        content.add(createListCard());
+        JPanel heading = createHeading();
+        heading.setBorder(new EmptyBorder(0, 0, 8, 0));
+        content.add(heading, BorderLayout.NORTH);
+        content.add(createListCard(), BorderLayout.CENTER);
         return content;
     }
 
     private void configureListActions() {
+        UIStyle.secondaryButton(refreshButton);
         refreshButton.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        standardizeButtonHeight(refreshButton);
         refreshButton.setToolTipText("Làm mới danh sách từ cơ sở dữ liệu");
         refreshButton.addActionListener(event -> {
             currentPage = 0;
@@ -165,7 +170,7 @@ final class PatientPanel extends JPanel {
         labels.setOpaque(false);
         labels.setLayout(new javax.swing.BoxLayout(labels, javax.swing.BoxLayout.Y_AXIS));
         JLabel title = new JLabel("Quản lý bệnh nhân");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 25));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 22));
         title.setForeground(MainFrame.TEXT);
         JLabel description = new JLabel("Quản lý hồ sơ và thông tin bệnh nhân của phòng khám.");
         description.setFont(new Font("Segoe UI", Font.PLAIN, 13));
@@ -181,11 +186,11 @@ final class PatientPanel extends JPanel {
     }
 
     private JPanel createListCard() {
-        JPanel card = new JPanel(new BorderLayout(0, 14));
+        JPanel card = new JPanel(new BorderLayout(0, 10));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(16, 16, 14, 16)));
+                new EmptyBorder(12, 14, 12, 14)));
         card.add(createToolbar(), BorderLayout.NORTH);
 
         UIStyle.table(table);
@@ -243,16 +248,33 @@ final class PatientPanel extends JPanel {
         scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         scroll.getViewport().setBackground(Color.WHITE);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setPreferredSize(new Dimension(0, 360));
-        JPanel listAndDetail = new JPanel(new BorderLayout(14, 0));
+        JPanel listAndDetail = new JPanel(new java.awt.GridBagLayout());
         listAndDetail.setOpaque(false);
-        listAndDetail.add(scroll, BorderLayout.CENTER);
-        patientDetail.setPreferredSize(new Dimension(295, 420));
-        patientDetail.setMinimumSize(new Dimension(295, 420));
+        listAndDetail.setPreferredSize(new Dimension(0, 400));
+        listAndDetail.setMinimumSize(new Dimension(0, 360));
+        scroll.setPreferredSize(new Dimension(0, 0));
+        scroll.setMinimumSize(new Dimension(0, 0));
+        java.awt.GridBagConstraints tableConstraints = new java.awt.GridBagConstraints();
+        tableConstraints.gridx = 0;
+        tableConstraints.gridy = 0;
+        tableConstraints.weightx = 0.70;
+        tableConstraints.weighty = 1.0;
+        tableConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        tableConstraints.insets = new java.awt.Insets(0, 0, 0, 14);
+        listAndDetail.add(scroll, tableConstraints);
+
+        patientDetail.setPreferredSize(new Dimension(0, 400));
+        patientDetail.setMinimumSize(new Dimension(240, 360));
         patientDetail.setBackground(Color.WHITE);
         patientDetail.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         showEmptyPatientPreview();
-        listAndDetail.add(patientDetail, BorderLayout.EAST);
+        java.awt.GridBagConstraints detailConstraints = new java.awt.GridBagConstraints();
+        detailConstraints.gridx = 1;
+        detailConstraints.gridy = 0;
+        detailConstraints.weightx = 0.30;
+        detailConstraints.weighty = 1.0;
+        detailConstraints.fill = java.awt.GridBagConstraints.BOTH;
+        listAndDetail.add(patientDetail, detailConstraints);
         card.add(listAndDetail, BorderLayout.CENTER);
         card.add(createFooter(), BorderLayout.SOUTH);
         return card;
@@ -271,6 +293,15 @@ final class PatientPanel extends JPanel {
         clearSearchButton.setText("Xóa bộ lọc");
         clearSearchButton.setToolTipText("Xóa nội dung tìm kiếm và các bộ lọc");
         UIStyle.secondaryButton(clearSearchButton);
+        clearSearchButton.setText("Đặt lại bộ lọc");
+        clearSearchButton.setIcon(new AppIcon("refresh", MainFrame.MUTED, 15));
+        clearSearchButton.setForeground(MainFrame.MUTED);
+        clearSearchButton.setBackground(Color.WHITE);
+        clearSearchButton.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(8, 12, 8, 12)));
+        clearSearchButton.putClientProperty("FlatLaf.style",
+                "arc: 8; focusWidth: 0; hoverBackground: #F1F4F6");
         clearSearchButton.setPreferredSize(new Dimension(132, 38));
         clearSearchButton.addActionListener(event -> {
             searchField.setText("");
@@ -294,11 +325,14 @@ final class PatientPanel extends JPanel {
         listTitle.setFont(new Font("Segoe UI", Font.BOLD, 14));
         listTitle.setForeground(MainFrame.TEXT);
         rowActions.add(listTitle, BorderLayout.WEST);
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         buttons.setOpaque(false);
         configureExportButton(exportExcelButton);
         configureExportButton(exportPdfButton);
         configureExportButton(printButton);
+        standardizeButtonHeight(exportExcelButton);
+        standardizeButtonHeight(exportPdfButton);
+        standardizeButtonHeight(printButton);
         exportExcelButton.addActionListener(event -> exportPatients("excel"));
         exportPdfButton.addActionListener(event -> exportPatients("pdf"));
         printButton.addActionListener(event -> printPatients());
@@ -332,7 +366,7 @@ final class PatientPanel extends JPanel {
     private JPanel createFooter() {
         JPanel footer = new JPanel(new BorderLayout(10, 0));
         footer.setOpaque(false);
-        footer.setBorder(new EmptyBorder(12, 0, 0, 0));
+        footer.setBorder(new EmptyBorder(8, 0, 0, 0));
         JPanel left = new JPanel(new BorderLayout(12, 0));
         left.setOpaque(false);
         resultCount.setFont(new Font("Segoe UI", Font.PLAIN, 11));
@@ -476,15 +510,13 @@ final class PatientPanel extends JPanel {
         body.setBackground(Color.WHITE);
         body.setBorder(new EmptyBorder(12, 16, 12, 16));
         body.setLayout(new javax.swing.BoxLayout(body, javax.swing.BoxLayout.Y_AXIS));
-        JLabel avatar = new JLabel(patientInitials(patient.hoTen()), SwingConstants.CENTER);
+        JLabel avatar = new CircularAvatarLabel(patientInitials(patient.hoTen()));
         avatar.setAlignmentX(CENTER_ALIGNMENT);
         avatar.setPreferredSize(new Dimension(50, 50));
         avatar.setMaximumSize(new Dimension(50, 50));
-        avatar.setOpaque(true);
         avatar.setBackground(new Color(218, 250, 245));
         avatar.setForeground(new Color(17, 143, 132));
         avatar.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        avatar.setBorder(BorderFactory.createLineBorder(new Color(218, 250, 245), 8));
         body.add(avatar);
         body.add(Box.createVerticalStrut(9));
         JLabel name = new JLabel(safePatient(patient.hoTen()), SwingConstants.CENTER);
@@ -525,12 +557,17 @@ final class PatientPanel extends JPanel {
         actions.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, MainFrame.BORDER),
                 new EmptyBorder(10, 12, 12, 12)));
-        detailsButton.setPreferredSize(new Dimension(0, 50));
+        detailsButton.setPreferredSize(new Dimension(0, 38));
+        detailsButton.setMinimumSize(new Dimension(0, 38));
+        detailsButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         detailsButton.setText("Xem chi tiết hồ sơ");
+        detailsButton.setText("Xem chi tiết");
         actions.add(detailsButton);
         if (canEdit()) {
             editButton.setText("Chỉnh sửa");
-            editButton.setPreferredSize(new Dimension(0, 50));
+            editButton.setPreferredSize(new Dimension(0, 38));
+            editButton.setMinimumSize(new Dimension(0, 38));
+            editButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
             actions.add(editButton);
         }
         return actions;
@@ -576,11 +613,14 @@ final class PatientPanel extends JPanel {
         JLabel sub = new JLabel(subtitle);
         sub.setForeground(new Color(190, 215, 226));
         panel.add(main);
+        if (subtitle == null || subtitle.isBlank()) {
+            panel.setPreferredSize(new Dimension(0, 52));
+            panel.setMinimumSize(new Dimension(0, 52));
+            panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 52));
+            return panel;
+        }
         panel.add(Box.createVerticalStrut(4));
         panel.add(sub);
-        if (subtitle == null || subtitle.isBlank()) {
-            panel.setPreferredSize(new Dimension(0, 80));
-        }
         return panel;
     }
 
@@ -790,6 +830,13 @@ final class PatientPanel extends JPanel {
         button.setToolTipText("Xuất toàn bộ danh sách theo bộ lọc hiện tại");
     }
 
+    private void standardizeButtonHeight(JButton button) {
+        int width = Math.max(button.getPreferredSize().width, 72);
+        button.setPreferredSize(new Dimension(width, 38));
+        button.setMinimumSize(new Dimension(0, 38));
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+    }
+
     private void printPatients() {
         try {
             new ExportPermissionService().require(session, "BN_XEM");
@@ -901,15 +948,20 @@ final class PatientPanel extends JPanel {
     }
 
     private void configurePrimaryButton(JButton button) {
+        button.setText("Thêm bệnh nhân");
         button.setFont(new Font("Segoe UI", Font.BOLD, 12));
         button.setForeground(Color.WHITE);
         button.setBackground(MainFrame.BLUE);
         button.setOpaque(true);
         button.setBorderPainted(false);
         button.setFocusPainted(false);
-        button.setIcon(new AppIcon("add", Color.WHITE, 16));
+        button.setIcon(new AppIcon("add", Color.WHITE, 15));
         button.setIconTextGap(8);
-        button.setMargin(new java.awt.Insets(10, 14, 10, 14));
+        button.setMargin(new java.awt.Insets(8, 14, 8, 14));
+        button.setPreferredSize(new Dimension(Math.max(button.getPreferredSize().width, 150), 38));
+        button.setMinimumSize(new Dimension(0, 38));
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        button.putClientProperty("FlatLaf.style", "arc: 8; focusWidth: 0");
     }
 
     private JPanel gap(int height) {
@@ -918,6 +970,24 @@ final class PatientPanel extends JPanel {
         gap.setPreferredSize(new Dimension(1, height));
         gap.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
         return gap;
+    }
+
+    private static final class CircularAvatarLabel extends JLabel {
+        CircularAvatarLabel(String text) {
+            super(text, SwingConstants.CENTER);
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g2 = (Graphics2D) graphics.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(getBackground());
+            g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
+            g2.dispose();
+            super.paintComponent(graphics);
+        }
     }
 
     private record StatusFilter(String label, String value) {

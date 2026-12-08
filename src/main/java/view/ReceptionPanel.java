@@ -85,8 +85,7 @@ final class ReceptionPanel extends JPanel {
         setBorder(new EmptyBorder(24, 28, 28, 28));
         add(createContent(), BorderLayout.CENTER);
         Date today = Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant());
-        JSpinner.DateEditor dateEditor = new JSpinner.DateEditor(appointmentDate, "dd/MM/yyyy");
-        appointmentDate.setEditor(dateEditor);
+        UIStyle.dateSpinner(appointmentDate, "dd/MM/yyyy");
         appointmentDate.setValue(today);
         ((SpinnerDateModel) appointmentDate.getModel()).setStart(today);
         initTable();

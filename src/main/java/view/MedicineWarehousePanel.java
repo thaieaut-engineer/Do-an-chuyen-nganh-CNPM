@@ -34,9 +34,11 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellRenderer;
 import javax.swing.table.JTableHeader;
 import model.auth.AuthenticatedSession;
 import view.component.UIStyle;
+import view.component.StatisticChartPanel;
 import view.component.MoneyFormat;
 import service.export.TableExcelExportService;
 import model.warehouse.WarehouseModels.Batch;
@@ -75,7 +77,12 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
     private final JLabel batchStat = new JLabel("—");
     private final JLabel stockStat = new JLabel("—");
     private final JLabel warningStat = new JLabel("—");
+    private final JLabel batchTotalStat = new JLabel("—");
+    private final JLabel batchValidStat = new JLabel("—");
+    private final JLabel batchExpiringStat = new JLabel("—");
+    private final JLabel batchExpiredStat = new JLabel("—");
     private final JLabel message = new JLabel(" ");
+    private final StatisticChartPanel statisticsChart = new StatisticChartPanel();
     private final JButton refreshButton = new JButton("Làm mới");
     private final JButton addMedicineButton = new JButton("+ Thêm thuốc");
     private final JButton editMedicineButton = new JButton("Chỉnh sửa");
@@ -168,7 +175,7 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         setLayout(new BorderLayout());
         setBackground(MainFrame.PAGE);
         setBorder(new EmptyBorder(24, 28, 28, 28));
-        add(createContent(), BorderLayout.NORTH);
+        add(createContent(), BorderLayout.CENTER);
         configureTables();
         configureFilters();
         configureActions();
@@ -191,12 +198,14 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
     }
 
     private JPanel createContent() {
-        JPanel content = new JPanel();
+        JPanel content = new JPanel(new BorderLayout(0, 8));
         content.setOpaque(false);
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.add(createStatusMessage());
-        content.add(Box.createVerticalStrut(8));
-        content.add(createTabs());
+        JPanel top = new JPanel(new BorderLayout(0, 6));
+        top.setOpaque(false);
+        top.add(createHeading(), BorderLayout.NORTH);
+        top.add(createStatusMessage(), BorderLayout.CENTER);
+        content.add(top, BorderLayout.NORTH);
+        content.add(createTabs(), BorderLayout.CENTER);
         return content;
     }
 
@@ -221,7 +230,12 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         actions.setOpaque(false);
         refreshButton.addActionListener(event -> refreshData());
         actions.add(refreshButton);
-        heading.add(labels, BorderLayout.WEST);
+        UIStyle.secondaryButton(refreshButton);
+        UIStyle.compactButton(refreshButton, 36);
+        UIStyle.primaryButton(addMedicineButton);
+        UIStyle.compactButton(addMedicineButton, 36);
+        actions.add(addMedicineButton);
+        heading.add(labels, BorderLayout.CENTER);
         heading.add(actions, BorderLayout.EAST);
         return heading;
     }
@@ -240,7 +254,21 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         cards.add(statCard("Lô cảnh báo / hết hạn", warningStat, new Color(0xFFF5E5)));
         cards.setPreferredSize(new Dimension(0, 86));
         cards.setMaximumSize(new Dimension(Integer.MAX_VALUE, 86));
-        return cards;
+        JPanel content = new JPanel(new BorderLayout(0, 12));
+        content.setOpaque(false);
+        content.add(cards, BorderLayout.NORTH);
+        JPanel chartCard = new JPanel(new BorderLayout(0, 6));
+        chartCard.setBackground(Color.WHITE);
+        chartCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(MainFrame.BORDER),
+                new EmptyBorder(10, 12, 8, 12)));
+        JLabel chartTitle = new JLabel("Tình hình danh mục và tồn kho");
+        chartTitle.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        chartTitle.setForeground(MainFrame.TEXT);
+        chartCard.add(chartTitle, BorderLayout.NORTH);
+        chartCard.add(statisticsChart, BorderLayout.CENTER);
+        content.add(chartCard, BorderLayout.CENTER);
+        return content;
     }
 
     private JPanel statCard(String title, JLabel value, Color background) {
@@ -271,6 +299,8 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
     }
 
     private JTabbedPane createTabs() {
+        tabs.setTabPlacement(JTabbedPane.TOP);
+        tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
         tabs.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         tabs.addTab("Danh mục thuốc", createMedicineTab());
         tabs.addTab("Lô thuốc", createBatchTab());
@@ -287,16 +317,22 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         JPanel filters = new JPanel(new BorderLayout(8, 0));
         filters.setOpaque(false);
         medicineSearch.setPreferredSize(new Dimension(300, 34));
+        medicineSearch.putClientProperty("JTextField.placeholderText",
+                "Tìm mã thuốc, tên thuốc, hoạt chất hoặc hàm lượng...");
+        UIStyle.field(medicineSearch);
         medicineSearch.setToolTipText("Tìm mã thuốc, tên thuốc, hoạt chất hoặc hàm lượng");
         filters.add(medicineSearch, BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
         actions.setOpaque(false);
         medicineStatus.setPreferredSize(new Dimension(180, 34));
+        UIStyle.comboBox(medicineStatus);
         actions.add(medicineStatus);
-        actions.add(addMedicineButton);
         actions.add(editMedicineButton);
+        UIStyle.secondaryButton(editMedicineButton);
+        UIStyle.compactButton(editMedicineButton, 36);
         JButton excel = new JButton("Excel");
         UIStyle.successButton(excel);
+        UIStyle.compactButton(excel, 36);
         excel.addActionListener(event -> TableExcelExportService.export(
                 this, "Danh mục thuốc", "danh-muc-thuoc", medicineTable));
         actions.add(excel);
@@ -309,16 +345,30 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
     }
 
     private JPanel createBatchTab() {
+        JPanel root = new JPanel(new BorderLayout(0, 8));
+        root.setOpaque(false);
+        root.add(createBatchSummary(), BorderLayout.NORTH);
         JPanel card = createCard();
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filters.setOpaque(false);
-        batchSearch.setPreferredSize(new Dimension(280, 34));
-        batchStatus.setPreferredSize(new Dimension(170, 34));
+        batchSearch.setPreferredSize(new Dimension(280, 36));
+        batchSearch.putClientProperty("JTextField.placeholderText", "Tìm mã lô, mã thuốc, tên thuốc...");
+        UIStyle.field(batchSearch);
+        batchStatus.setPreferredSize(new Dimension(170, 36));
+        UIStyle.comboBox(batchStatus);
         JButton detail = new JButton("Chi tiết lô");
+        UIStyle.secondaryButton(detail);
+        UIStyle.compactButton(detail, 36);
         detail.addActionListener(event -> showSelectedBatch());
         filters.add(batchSearch);
         filters.add(batchStatus);
         filters.add(detail);
+        JButton excel = new JButton("Excel");
+        UIStyle.successButton(excel);
+        UIStyle.compactButton(excel, 36);
+        excel.addActionListener(event -> TableExcelExportService.export(
+                this, "Lô thuốc", "lo-thuoc", batchTable));
+        filters.add(excel);
         card.add(filters, BorderLayout.NORTH);
         card.add(tableScroll(batchTable), BorderLayout.CENTER);
         card.add(paging(batchPrevious, batchPageLabel, batchNext), BorderLayout.SOUTH);
@@ -330,7 +380,18 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
                 }
             }
         });
-        return card;
+        root.add(card, BorderLayout.CENTER);
+        return root;
+    }
+
+    private JPanel createBatchSummary() {
+        JPanel cards = new JPanel(new GridLayout(1, 4, 8, 0));
+        cards.setOpaque(false);
+        cards.add(statCard("Tổng số lô", batchTotalStat, new Color(0xE8F7F5)));
+        cards.add(statCard("Còn hạn", batchValidStat, new Color(0xEAF7EF)));
+        cards.add(statCard("Sắp hết hạn", batchExpiringStat, new Color(0xFFF5E5)));
+        cards.add(statCard("Đã hết hạn", batchExpiredStat, new Color(0xFDEEEE)));
+        return cards;
     }
 
     private JPanel createInventoryTab() {
@@ -338,11 +399,15 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filters.setOpaque(false);
         inventorySearch.setPreferredSize(new Dimension(300, 34));
+        inventorySearch.putClientProperty("JTextField.placeholderText", "Tìm mã thuốc, tên thuốc...");
+        UIStyle.field(inventorySearch);
         inventoryStatus.setPreferredSize(new Dimension(180, 34));
+        UIStyle.comboBox(inventoryStatus);
         filters.add(inventorySearch);
         filters.add(inventoryStatus);
         JButton excel = new JButton("Excel");
         UIStyle.successButton(excel);
+        UIStyle.compactButton(excel, 36);
         excel.addActionListener(event -> TableExcelExportService.export(
                 this, "Kho thuốc", "kho-thuoc", inventoryTable));
         filters.add(excel);
@@ -358,17 +423,20 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         JPanel filters = new JPanel(new BorderLayout(8, 0));
         filters.setOpaque(false);
         importSearch.setPreferredSize(new Dimension(300, 34));
+        importSearch.putClientProperty("JTextField.placeholderText", "Tìm số phiếu, nhà cung cấp, nhân viên...");
+        UIStyle.field(importSearch);
         filters.add(importSearch, BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
         actions.setOpaque(false);
         importStatus.setPreferredSize(new Dimension(170, 34));
-        addImportButton.setForeground(Color.WHITE);
-        addImportButton.setBackground(MainFrame.BLUE);
-        addImportButton.setOpaque(true);
-        addImportButton.setBorderPainted(false);
+        UIStyle.comboBox(importStatus);
+        UIStyle.primaryButton(addImportButton);
+        UIStyle.compactButton(addImportButton, 36);
         actions.add(importStatus);
         actions.add(addImportButton);
         JButton detail = new JButton("Chi tiết phiếu");
+        UIStyle.secondaryButton(detail);
+        UIStyle.compactButton(detail, 36);
         detail.addActionListener(event -> showSelectedImport());
         actions.add(detail);
         filters.add(actions, BorderLayout.EAST);
@@ -391,8 +459,12 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         JPanel filters = new JPanel(new BorderLayout(8, 0));
         filters.setOpaque(false);
         exportSearch.setPreferredSize(new Dimension(360, 34));
+        exportSearch.putClientProperty("JTextField.placeholderText", "Tìm mã đơn, bệnh nhân, bác sĩ...");
+        UIStyle.field(exportSearch);
         filters.add(exportSearch, BorderLayout.CENTER);
         JButton preview = new JButton("Xem trước / xuất thuốc");
+        UIStyle.secondaryButton(preview);
+        UIStyle.compactButton(preview, 36);
         preview.addActionListener(event -> showExportPreview());
         filters.add(preview, BorderLayout.EAST);
         card.add(filters, BorderLayout.NORTH);
@@ -414,8 +486,12 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filters.setOpaque(false);
         historySearch.setPreferredSize(new Dimension(260, 34));
+        historySearch.putClientProperty("JTextField.placeholderText", "Tìm số phiếu, mã thuốc, nhân viên...");
+        UIStyle.field(historySearch);
         historyType.setPreferredSize(new Dimension(140, 34));
         historyStatus.setPreferredSize(new Dimension(160, 34));
+        UIStyle.comboBox(historyType);
+        UIStyle.comboBox(historyStatus);
         filters.add(historySearch);
         filters.add(historyType);
         filters.add(historyStatus);
@@ -427,12 +503,11 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
     }
 
     private JPanel createCard() {
-        JPanel card = new JPanel(new BorderLayout(0, 10));
+        JPanel card = new JPanel(new BorderLayout(0, 6));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(11, 12, 10, 12)));
-        card.setPreferredSize(new Dimension(0, 530));
+                new EmptyBorder(8, 10, 8, 10)));
         return card;
     }
 
@@ -446,6 +521,10 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
     private JPanel paging(JButton previous, JLabel pageLabel, JButton next) {
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
         footer.setOpaque(false);
+        UIStyle.secondaryButton(previous);
+        UIStyle.secondaryButton(next);
+        UIStyle.compactButton(previous, 36);
+        UIStyle.compactButton(next, 36);
         previous.addActionListener(event -> changePage(previous, pageLabel, false));
         next.addActionListener(event -> changePage(next, pageLabel, true));
         footer.add(previous);
@@ -455,16 +534,22 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
     }
 
     private void configureTables() {
-        configureTable(medicineTable, new int[]{95, 190, 160, 105, 130, 80, 140, 120});
+        configureTable(medicineTable, new int[]{72, 175, 150, 95, 115, 70, 125, 110});
         configureTable(batchTable,
-                new int[]{70, 90, 180, 105, 105, 105, 85, 85, 85, 130, 105});
+                new int[]{62, 72, 165, 95, 100, 105, 70, 75, 75, 115, 105});
         configureTable(inventoryTable,
-                new int[]{90, 190, 150, 100, 75, 120, 90, 75, 95, 80, 85});
+                new int[]{72, 175, 140, 95, 70, 115, 85, 70, 90, 75, 80});
         configureTable(importTable,
-                new int[]{75, 190, 130, 170, 150, 100, 140, 120, 110});
-        configureTable(exportTable, new int[]{80, 130, 100, 180, 170, 100, 120});
+                new int[]{65, 175, 120, 150, 135, 90, 125, 110, 105});
+        configureTable(exportTable, new int[]{70, 120, 90, 165, 155, 95, 110});
         configureTable(historyTable,
-                new int[]{130, 80, 180, 95, 175, 105, 90, 100, 140, 105, 200});
+                new int[]{115, 70, 165, 90, 160, 95, 85, 95, 125, 105, 180});
+        setStatusRenderer(medicineTable, 7);
+        setStatusRenderer(batchTable, 10);
+        setStatusRenderer(inventoryTable, 5);
+        setStatusRenderer(importTable, 8);
+        setStatusRenderer(exportTable, 6);
+        setStatusRenderer(historyTable, 9);
         medicineTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 editMedicineButton.setEnabled(
@@ -474,24 +559,33 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
         });
     }
 
+    private void setStatusRenderer(JTable table, int column) {
+        table.getColumnModel().getColumn(column).setCellRenderer(new CompactStatusRenderer());
+    }
+
     private void configureTable(JTable table, int[] widths) {
         UIStyle.table(table);
-        table.setRowHeight(35);
+        table.setRowHeight(34);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.setFillsViewportHeight(true);
         table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         table.setGridColor(MainFrame.BORDER);
         table.setShowVerticalLines(false);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         JTableHeader header = table.getTableHeader();
         header.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        header.setPreferredSize(new Dimension(0, 37));
+        header.setPreferredSize(new Dimension(0, 34));
         header.setForeground(MainFrame.MUTED);
         header.setBackground(new Color(0xF5F7FA));
         header.setReorderingAllowed(false);
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+        if (widths.length >= 3) {
+            table.getColumnModel().getColumn(0).setMinWidth(62);
+            table.getColumnModel().getColumn(1).setMinWidth(62);
+            table.getColumnModel().getColumn(2).setMinWidth(62);
         }
     }
 
@@ -657,6 +751,18 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
                     stockStat.setText(formatNumber(stats.totalStock()));
                     warningStat.setText(stats.expiringLots() + " sắp hết hạn · "
                             + stats.expiredLots() + " hết hạn");
+                    batchTotalStat.setText(Long.toString(stats.batchCount()));
+                    long validLots = Math.max(0,
+                            stats.batchCount() - stats.expiringLots() - stats.expiredLots());
+                    batchValidStat.setText(Long.toString(validLots));
+                    batchExpiringStat.setText(Long.toString(stats.expiringLots()));
+                    batchExpiredStat.setText(Long.toString(stats.expiredLots()));
+                    statisticsChart.setData(
+                            new String[]{"Thuốc", "Lô", "Cận hạn", "Hết hạn", "Hết hàng"},
+                            new double[]{stats.medicineCount(), stats.batchCount(),
+                                stats.expiringLots(), stats.expiredLots(), stats.outOfStockLots()},
+                            new Color[]{new Color(0x0D9488), new Color(0x3B82F6),
+                                new Color(0xF59E0B), new Color(0xDC4A5A), new Color(0x64748B)});
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     showError("Không thể tải thống kê kho thuốc.", exception);
@@ -666,6 +772,10 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
                     batchStat.setText("!");
                     stockStat.setText("!");
                     warningStat.setText("!");
+                    batchTotalStat.setText("!");
+                    batchValidStat.setText("!");
+                    batchExpiringStat.setText("!");
+                    batchExpiredStat.setText("!");
                 }
             }
         }.execute();
@@ -1062,6 +1172,44 @@ final class MedicineWarehousePanel extends JPanel implements FunctionStatisticsP
             case "DaGuiKho" -> "Đã gửi kho";
             default -> safe(status);
         };
+    }
+
+    private static final class CompactStatusRenderer extends JPanel
+            implements TableCellRenderer {
+        private final JLabel badge = new JLabel();
+
+        CompactStatusRenderer() {
+            super(new FlowLayout(FlowLayout.CENTER, 0, 4));
+            setOpaque(true);
+            badge.setOpaque(true);
+            badge.setFont(new Font("Segoe UI", Font.BOLD, 11));
+            badge.setBorder(new EmptyBorder(3, 8, 3, 8));
+            add(badge);
+        }
+
+        @Override
+        public java.awt.Component getTableCellRendererComponent(
+                JTable table, Object value, boolean selected, boolean focused,
+                int row, int column) {
+            String text = value == null ? "" : value.toString();
+            setBackground(selected ? table.getSelectionBackground() : Color.WHITE);
+            badge.setText(text);
+            if (selected) {
+                badge.setBackground(table.getSelectionBackground());
+                badge.setForeground(table.getSelectionForeground());
+            } else if (text.contains("Hết") || text.contains("Khóa")
+                    || text.contains("Hủy")) {
+                badge.setBackground(new Color(0xFDE7EA));
+                badge.setForeground(new Color(0xB42335));
+            } else if (text.contains("Sắp") || text.contains("Chờ")) {
+                badge.setBackground(new Color(0xFFF2D6));
+                badge.setForeground(new Color(0x966100));
+            } else {
+                badge.setBackground(new Color(0xE4F6EE));
+                badge.setForeground(new Color(0x11734D));
+            }
+            return this;
+        }
     }
 
     private record Choice(String code, String label) {

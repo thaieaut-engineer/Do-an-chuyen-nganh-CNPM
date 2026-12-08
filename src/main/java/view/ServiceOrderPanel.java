@@ -133,7 +133,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         setLayout(new BorderLayout());
         setBackground(MainFrame.PAGE);
         setBorder(new EmptyBorder(24, 28, 28, 28));
-        add(createContent(), BorderLayout.NORTH);
+        add(createContent(), BorderLayout.CENTER);
         configureTables();
         configureEvents();
         refreshData();
@@ -149,10 +149,10 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private JPanel createContent() {
-        JPanel content = new JPanel();
+        JPanel content = new JPanel(new BorderLayout(0, 8));
         content.setOpaque(false);
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.add(createTabs());
+        content.add(createHeading(), BorderLayout.NORTH);
+        content.add(createTabs(), BorderLayout.CENTER);
         return content;
     }
 
@@ -173,7 +173,11 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         labels.add(gap(5));
         labels.add(subtitle);
 
-        heading.add(labels, BorderLayout.WEST);
+        heading.add(labels, BorderLayout.CENTER);
+        UIStyle.primaryButton(createButton);
+        UIStyle.compactButton(createButton, 36);
+        createButton.addActionListener(event -> openEditor(null));
+        heading.add(createButton, BorderLayout.EAST);
         return heading;
     }
 
@@ -213,7 +217,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private JTabbedPane createTabs() {
-        JTabbedPane tabs = new JTabbedPane();
+        JTabbedPane tabs = new JTabbedPane(JTabbedPane.TOP, JTabbedPane.SCROLL_TAB_LAYOUT);
         tabs.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         tabs.addTab("Danh sách chỉ định", createOrderTab());
         tabs.addTab("Danh mục dịch vụ", createCatalogTab());
@@ -221,7 +225,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private JPanel createOrderTab() {
-        JPanel root = new JPanel(new BorderLayout(0, 12));
+        JPanel root = new JPanel(new BorderLayout(0, 8));
         root.setOpaque(false);
         root.add(createOrderFilters(), BorderLayout.NORTH);
 
@@ -229,7 +233,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(12, 12, 10, 12)));
+                new EmptyBorder(8, 10, 8, 10)));
         JPanel titleBar = new JPanel(new BorderLayout());
         titleBar.setOpaque(false);
         JLabel title = new JLabel("Danh sách chỉ định dịch vụ");
@@ -239,24 +243,21 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
         actions.setOpaque(false);
         UIStyle.successButton(exportExcelButton);
+        UIStyle.compactButton(exportExcelButton, 36);
         exportExcelButton.setToolTipText("Xuất toàn bộ danh sách chỉ định theo bộ lọc hiện tại");
         exportExcelButton.addActionListener(event -> exportServiceOrders());
         actions.add(exportExcelButton);
         refreshButton.addActionListener(event -> refreshData());
+        UIStyle.secondaryButton(refreshButton);
+        UIStyle.compactButton(refreshButton, 36);
         actions.add(refreshButton);
-        createButton.setForeground(Color.WHITE);
-        createButton.setBackground(MainFrame.BLUE);
-        createButton.setOpaque(true);
-        createButton.setBorderPainted(false);
-        createButton.setFocusPainted(false);
-        createButton.addActionListener(event -> openEditor(null));
-        actions.add(createButton);
         titleBar.add(actions, BorderLayout.EAST);
         card.add(titleBar, BorderLayout.NORTH);
         JScrollPane tableScroll = new JScrollPane(orderTable);
         tableScroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         tableScroll.getViewport().setBackground(Color.WHITE);
-        tableScroll.setPreferredSize(new Dimension(0, 420));
+        tableScroll.setPreferredSize(new Dimension(0, 0));
+        tableScroll.setMinimumSize(new Dimension(0, 0));
         card.add(tableScroll, BorderLayout.CENTER);
         card.add(createFooter(), BorderLayout.SOUTH);
         root.add(card, BorderLayout.CENTER);
@@ -264,26 +265,31 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private JPanel createOrderFilters() {
-        JPanel card = new JPanel();
+        JPanel card = new JPanel(new BorderLayout(0, 6));
         card.setBackground(Color.WHITE);
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(12, 14, 12, 14)));
+                new EmptyBorder(8, 10, 8, 10)));
         JPanel searchRow = new JPanel(new BorderLayout(8, 0));
         searchRow.setOpaque(false);
         searchField.setPreferredSize(new Dimension(260, 34));
+        searchField.putClientProperty("JTextField.placeholderText",
+                "Mã chỉ định, bệnh nhân, dịch vụ, bác sĩ...");
+        UIStyle.field(searchField);
         searchField.addActionListener(event -> resetAndLoad());
         searchButton.addActionListener(event -> resetAndLoad());
         clearButton.addActionListener(event -> clearFilters());
         searchRow.add(searchField, BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
         buttons.setOpaque(false);
+        UIStyle.secondaryButton(searchButton);
+        UIStyle.compactButton(searchButton, 36);
+        UIStyle.secondaryButton(clearButton);
+        UIStyle.compactButton(clearButton, 36);
         buttons.add(searchButton);
         buttons.add(clearButton);
         searchRow.add(buttons, BorderLayout.EAST);
-        card.add(searchRow);
-        card.add(Box.createVerticalStrut(8));
+        card.add(searchRow, BorderLayout.NORTH);
 
         JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filterRow.setOpaque(false);
@@ -299,24 +305,32 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         filterRow.add(toDate);
         statusFilter.setPreferredSize(new Dimension(175, 34));
         orderTypeFilter.setPreferredSize(new Dimension(210, 34));
+        UIStyle.comboBox(statusFilter);
+        UIStyle.comboBox(orderTypeFilter);
         filterRow.add(statusFilter);
         filterRow.add(orderTypeFilter);
-        card.add(filterRow);
+        card.add(filterRow, BorderLayout.CENTER);
         return card;
     }
 
     private JPanel createCatalogTab() {
-        JPanel card = new JPanel(new BorderLayout(0, 10));
+        JPanel card = new JPanel(new BorderLayout(0, 8));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(12, 12, 12, 12)));
+                new EmptyBorder(8, 10, 8, 10)));
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filters.setOpaque(false);
         catalogSearch.setPreferredSize(new Dimension(300, 34));
+        catalogSearch.putClientProperty("JTextField.placeholderText",
+                "Tìm mã hoặc tên dịch vụ...");
+        UIStyle.field(catalogSearch);
         catalogSearch.addActionListener(event -> loadCatalog());
         catalogTypeFilter.setPreferredSize(new Dimension(220, 34));
+        UIStyle.comboBox(catalogTypeFilter);
         catalogSearchButton.addActionListener(event -> loadCatalog());
+        UIStyle.secondaryButton(catalogSearchButton);
+        UIStyle.compactButton(catalogSearchButton, 36);
         filters.add(catalogSearch);
         filters.add(catalogTypeFilter);
         filters.add(catalogSearchButton);
@@ -324,7 +338,8 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         JScrollPane scroll = new JScrollPane(catalogTable);
         scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         scroll.getViewport().setBackground(Color.WHITE);
-        scroll.setPreferredSize(new Dimension(0, 470));
+        scroll.setPreferredSize(new Dimension(0, 0));
+        scroll.setMinimumSize(new Dimension(0, 0));
         card.add(scroll, BorderLayout.CENTER);
         JLabel note = new JLabel(
                 "Giá lấy từ bảng giá đang hiệu lực; chỉ để tham khảo, không được lưu trên chỉ định.");
@@ -368,7 +383,7 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private void configureTables() {
-        configureTable(orderTable, new int[]{90, 85, 90, 160, 185, 140, 150, 140, 120, 90});
+        configureTable(orderTable, new int[]{72, 72, 72, 150, 170, 125, 145, 150, 115, 90});
         orderTable.getColumnModel().getColumn(8).setCellRenderer(new StatusRenderer());
         orderTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
@@ -383,28 +398,33 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
                 }
             }
         });
-        configureTable(catalogTable, new int[]{110, 230, 190, 110, 180, 130});
+        configureTable(catalogTable, new int[]{85, 210, 175, 100, 165, 115});
         catalogTable.getColumnModel().getColumn(5).setCellRenderer(new StatusRenderer());
     }
 
     private void configureTable(JTable table, int[] widths) {
         UIStyle.table(table);
-        table.setRowHeight(36);
+        table.setRowHeight(34);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.setFillsViewportHeight(true);
         table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         table.setGridColor(MainFrame.BORDER);
         table.setShowVerticalLines(false);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         JTableHeader header = table.getTableHeader();
         header.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        header.setPreferredSize(new Dimension(0, 38));
+        header.setPreferredSize(new Dimension(0, 34));
         header.setForeground(MainFrame.MUTED);
         header.setBackground(new Color(0xF5F7FA));
         header.setReorderingAllowed(false);
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+        if (widths.length >= 3) {
+            table.getColumnModel().getColumn(0).setMinWidth(64);
+            table.getColumnModel().getColumn(1).setMinWidth(64);
+            table.getColumnModel().getColumn(2).setMinWidth(64);
         }
     }
 
@@ -960,10 +980,9 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private void configureDate(JSpinner spinner) {
-        spinner.setEditor(new JSpinner.DateEditor(spinner, "dd/MM/yyyy"));
+        UIStyle.dateSpinner(spinner, "dd/MM/yyyy");
         spinner.setValue(today());
         spinner.setEnabled(false);
-        spinner.setPreferredSize(new Dimension(120, 32));
     }
 
     private Date today() {

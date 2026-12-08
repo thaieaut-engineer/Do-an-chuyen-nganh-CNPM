@@ -116,7 +116,7 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
         setLayout(new BorderLayout());
         setBackground(MainFrame.PAGE);
         setBorder(new EmptyBorder(24, 28, 28, 28));
-        add(createContent(), BorderLayout.NORTH);
+        add(createContent(), BorderLayout.CENTER);
         configureTable();
         configureEvents();
         loadReferences();
@@ -128,12 +128,14 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
     }
 
     private JPanel createContent() {
-        JPanel content = new JPanel();
+        JPanel content = new JPanel(new BorderLayout(0, 8));
         content.setOpaque(false);
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.add(createFilters());
-        content.add(gap(12));
-        content.add(createListCard());
+        JPanel north = new JPanel(new BorderLayout(0, 8));
+        north.setOpaque(false);
+        north.add(createHeading(), BorderLayout.NORTH);
+        north.add(createFilters(), BorderLayout.CENTER);
+        content.add(north, BorderLayout.NORTH);
+        content.add(createListCard(), BorderLayout.CENTER);
         return content;
     }
 
@@ -153,7 +155,11 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
         labels.add(gap(5));
         labels.add(subtitle);
 
-        heading.add(labels, BorderLayout.WEST);
+        heading.add(labels, BorderLayout.CENTER);
+        UIStyle.primaryButton(createButton);
+        UIStyle.compactButton(createButton);
+        createButton.addActionListener(event -> openEditor(null));
+        heading.add(createButton, BorderLayout.EAST);
         return heading;
     }
 
@@ -195,33 +201,39 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
     }
 
     private JPanel createFilters() {
-        JPanel card = new JPanel(new BorderLayout(8, 10));
+        JPanel card = new JPanel(new BorderLayout(0, 6));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(12, 14, 12, 14)));
+                new EmptyBorder(8, 10, 8, 10)));
         JPanel searchRow = new JPanel(new BorderLayout(8, 0));
         searchRow.setOpaque(false);
         searchField.putClientProperty(
                 "JTextField.placeholderText",
-                "Mã phiếu, mã lượt, bệnh nhân, số điện thoại hoặc bác sĩ");
-        searchField.setPreferredSize(new Dimension(430, 34));
+                "Mã phiếu, mã lượt, bệnh nhân, SĐT, bác sĩ...");
+        searchField.setPreferredSize(new Dimension(360, 34));
+        UIStyle.field(searchField);
         searchRow.add(searchField, BorderLayout.CENTER);
         searchButton.addActionListener(event -> resetAndLoad());
+        UIStyle.secondaryButton(searchButton);
+        UIStyle.compactButton(searchButton, 34);
         searchRow.add(searchButton, BorderLayout.EAST);
         card.add(searchRow, BorderLayout.NORTH);
-
-        JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filterRow.setOpaque(false);
         dateFilterEnabled.setOpaque(false);
+        dateFilterEnabled.setMargin(new java.awt.Insets(0, 0, 0, 4));
         filterRow.add(dateFilterEnabled);
         filterRow.add(new JLabel("Từ"));
         filterRow.add(fromDate);
         filterRow.add(new JLabel("Đến"));
         filterRow.add(toDate);
         statusFilter.setPreferredSize(new Dimension(150, 34));
+        UIStyle.comboBox(statusFilter);
         filterRow.add(statusFilter);
         clearButton.addActionListener(event -> clearFilters());
+        UIStyle.secondaryButton(clearButton);
+        UIStyle.compactButton(clearButton, 34);
         filterRow.add(clearButton);
         card.add(filterRow, BorderLayout.CENTER);
         return card;
@@ -242,25 +254,22 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
         UIStyle.successButton(exportExcelButton);
+        UIStyle.compactButton(exportExcelButton, 34);
         exportExcelButton.setToolTipText("Xuất toàn bộ phiếu khám theo bộ lọc hiện tại");
         exportExcelButton.addActionListener(event -> exportMedicalRecords());
         actions.add(exportExcelButton);
         refreshButton.addActionListener(event -> refreshData());
+        UIStyle.secondaryButton(refreshButton);
+        UIStyle.compactButton(refreshButton, 34);
         actions.add(refreshButton);
-        createButton.setForeground(Color.WHITE);
-        createButton.setBackground(MainFrame.BLUE);
-        createButton.setOpaque(true);
-        createButton.setBorderPainted(false);
-        createButton.setFocusPainted(false);
-        createButton.addActionListener(event -> openEditor(null));
-        actions.add(createButton);
         titleBar.add(actions, BorderLayout.EAST);
         card.add(titleBar, BorderLayout.NORTH);
 
         JScrollPane tableScroll = new JScrollPane(table);
         tableScroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         tableScroll.getViewport().setBackground(Color.WHITE);
-        tableScroll.setPreferredSize(new Dimension(0, 430));
+        tableScroll.setPreferredSize(new Dimension(0, 0));
+        tableScroll.setMinimumSize(new Dimension(0, 0));
         card.add(tableScroll, BorderLayout.CENTER);
         card.add(createFooter(), BorderLayout.SOUTH);
         return card;
@@ -302,24 +311,28 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
 
     private void configureTable() {
         UIStyle.table(table);
-        table.setRowHeight(36);
+        table.setRowHeight(38);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.setFillsViewportHeight(true);
         table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         table.setGridColor(MainFrame.BORDER);
         table.setShowVerticalLines(false);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         JTableHeader header = table.getTableHeader();
         header.setFont(new Font("Segoe UI", Font.BOLD, 11));
         header.setPreferredSize(new Dimension(0, 38));
         header.setForeground(MainFrame.MUTED);
         header.setBackground(new Color(0xF5F7FA));
         header.setReorderingAllowed(false);
-        int[] widths = {90, 90, 90, 190, 150, 160, 140, 120};
+        int[] widths = {72, 72, 72, 180, 145, 140, 112, 130};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
+        table.getColumnModel().getColumn(0).setMinWidth(64);
+        table.getColumnModel().getColumn(1).setMinWidth(64);
+        table.getColumnModel().getColumn(2).setMinWidth(64);
+        table.getColumnModel().getColumn(7).setMinWidth(110);
         table.getColumnModel().getColumn(7).setCellRenderer(new StatusRenderer());
         table.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
@@ -749,10 +762,9 @@ final class MedicalRecordPanel extends JPanel implements FunctionStatisticsProvi
     }
 
     private void configureDate(JSpinner spinner) {
-        spinner.setEditor(new JSpinner.DateEditor(spinner, "dd/MM/yyyy"));
+        UIStyle.dateSpinner(spinner, "dd/MM/yyyy");
         spinner.setValue(today());
         spinner.setEnabled(false);
-        spinner.setPreferredSize(new Dimension(120, 32));
     }
 
     private Date today() {

@@ -53,11 +53,11 @@ public final class UIStyle {
         javax.swing.UIManager.put("Spinner.font", BODY_FONT);
         javax.swing.UIManager.put("Table.font", BODY_FONT);
         javax.swing.UIManager.put("TableHeader.font", LABEL_FONT);
-        javax.swing.UIManager.put("Table.rowHeight", 40);
+        javax.swing.UIManager.put("Table.rowHeight", 38);
         javax.swing.UIManager.put("Table.showGrid", false);
         javax.swing.UIManager.put("ScrollBar.width", 11);
-        javax.swing.UIManager.put("Component.arc", 10);
-        javax.swing.UIManager.put("Button.arc", 10);
+        javax.swing.UIManager.put("Component.arc", 8);
+        javax.swing.UIManager.put("Button.arc", 8);
         javax.swing.UIManager.put("TextComponent.arc", 8);
         javax.swing.UIManager.put("TextField.margin", new Insets(8, 11, 8, 11));
         javax.swing.UIManager.put("PasswordField.margin", new Insets(8, 11, 8, 11));
@@ -102,7 +102,7 @@ public final class UIStyle {
         button.setOpaque(true);
         button.setBorderPainted(false);
         button.setFocusPainted(false);
-        button.setMargin(new Insets(10, 16, 10, 16));
+        button.setMargin(new Insets(8, 14, 8, 14));
         button.putClientProperty("JButton.buttonType", "roundRect");
         button.putClientProperty("FlatLaf.style", "focusWidth: 0; hoverBackground: #0AAEA5; pressedBackground: #008F88");
         decorateButton(button, Color.WHITE);
@@ -116,13 +116,58 @@ public final class UIStyle {
         button.setOpaque(true);
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
-                new EmptyBorder(8, 14, 8, 14)));
+                new EmptyBorder(8, 12, 8, 12)));
         button.setFocusPainted(false);
         button.putClientProperty("JButton.buttonType", "roundRect");
         button.putClientProperty("FlatLaf.style", "focusWidth: 0; hoverBackground: #F1F8F8");
         decorateButton(button, TEXT);
         applySecondaryTone(button);
         button.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+    }
+
+    /** Applies a DPI-aware compact size after the button text and icon are set. */
+    public static void compactButton(JButton button) {
+        compactButton(button, 38);
+    }
+
+    public static void compactButton(JButton button, int height) {
+        Insets margin = button.getMargin();
+        Insets insets = button.getInsets();
+        int textWidth = button.getText() == null ? 0
+                : button.getFontMetrics(button.getFont()).stringWidth(button.getText());
+        int iconWidth = button.getIcon() == null ? 0 : button.getIcon().getIconWidth();
+        int gap = textWidth > 0 && iconWidth > 0 ? button.getIconTextGap() : 0;
+        int width = textWidth + iconWidth + gap
+                + margin.left + margin.right + insets.left + insets.right;
+        width = Math.max(width, button.getPreferredSize().width);
+        button.setPreferredSize(new java.awt.Dimension(width, height));
+        button.setMinimumSize(new java.awt.Dimension(width, height));
+        button.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, height));
+    }
+
+    /** Applies a predictable height without forcing a component to zero width. */
+    public static void compactComponent(JComponent component, int height) {
+        java.awt.Dimension preferred = component.getPreferredSize();
+        int width = Math.max(0, preferred == null ? 0 : preferred.width);
+        component.setPreferredSize(new java.awt.Dimension(width, height));
+        component.setMinimumSize(new java.awt.Dimension(width, height));
+        component.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, height));
+    }
+
+    /** Configures a date spinner from the editor's actual font metrics. */
+    public static void dateSpinner(JSpinner spinner, String pattern) {
+        JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, pattern);
+        spinner.setEditor(editor);
+        javax.swing.JFormattedTextField field = editor.getTextField();
+        field.setColumns(Math.max(10, pattern.length()));
+        field.setHorizontalAlignment(JTextField.CENTER);
+        field.setFont(BODY_FONT);
+        spinner(spinner);
+        int textWidth = field.getFontMetrics(field.getFont()).stringWidth(pattern);
+        int width = Math.max(118, textWidth + 48);
+        spinner.setPreferredSize(new java.awt.Dimension(width, 36));
+        spinner.setMinimumSize(new java.awt.Dimension(110, 36));
+        spinner.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 36));
     }
 
     public static void dangerButton(JButton button) {
@@ -297,12 +342,12 @@ public final class UIStyle {
         table.setSelectionForeground(TEXT);
         table.setGridColor(BORDER);
         table.setShowVerticalLines(false);
-        table.setRowHeight(42);
+        table.setRowHeight(38);
         table.setIntercellSpacing(new java.awt.Dimension(0, 1));
         table.setFillsViewportHeight(true);
         table.setDefaultRenderer(Object.class, new StatusCellRenderer());
         JTableHeader header = table.getTableHeader();
-        header.setPreferredSize(new java.awt.Dimension(0, 42));
+        header.setPreferredSize(new java.awt.Dimension(0, 38));
         header.setBackground(SUBTLE);
         header.setForeground(MUTED);
         header.setFont(new Font("Segoe UI", Font.BOLD, 11));

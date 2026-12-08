@@ -132,7 +132,7 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         setLayout(new BorderLayout());
         setBackground(MainFrame.PAGE);
         setBorder(new EmptyBorder(24, 28, 28, 28));
-        add(createContent(), BorderLayout.NORTH);
+        add(createContent(), BorderLayout.CENTER);
         configureTables();
         configureEvents();
         refreshData();
@@ -148,10 +148,10 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private JPanel createContent() {
-        JPanel content = new JPanel();
+        JPanel content = new JPanel(new BorderLayout(0, 8));
         content.setOpaque(false);
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.add(createTabs());
+        content.add(createHeading(), BorderLayout.NORTH);
+        content.add(createTabs(), BorderLayout.CENTER);
         return content;
     }
 
@@ -172,7 +172,11 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         labels.add(gap(5));
         labels.add(subtitle);
 
-        heading.add(labels, BorderLayout.WEST);
+        heading.add(labels, BorderLayout.CENTER);
+        UIStyle.primaryButton(createButton);
+        UIStyle.compactButton(createButton, 36);
+        createButton.addActionListener(event -> openEditor(null));
+        heading.add(createButton, BorderLayout.EAST);
         return heading;
     }
 
@@ -213,7 +217,8 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private javax.swing.JTabbedPane createTabs() {
-        javax.swing.JTabbedPane tabs = new javax.swing.JTabbedPane();
+        javax.swing.JTabbedPane tabs = new javax.swing.JTabbedPane(
+                javax.swing.JTabbedPane.TOP, javax.swing.JTabbedPane.SCROLL_TAB_LAYOUT);
         tabs.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         tabs.addTab("Danh sách đơn thuốc", createPrescriptionTab());
         tabs.addTab("Danh mục thuốc", createCatalogTab());
@@ -221,7 +226,7 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private JPanel createPrescriptionTab() {
-        JPanel root = new JPanel(new BorderLayout(0, 12));
+        JPanel root = new JPanel(new BorderLayout(0, 8));
         root.setOpaque(false);
         root.add(createFilters(), BorderLayout.NORTH);
 
@@ -229,7 +234,7 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(12, 12, 10, 12)));
+                new EmptyBorder(8, 10, 8, 10)));
         JPanel titleBar = new JPanel(new BorderLayout());
         titleBar.setOpaque(false);
         JLabel title = new JLabel("Danh sách đơn thuốc");
@@ -239,24 +244,21 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
         actions.setOpaque(false);
         UIStyle.successButton(exportExcelButton);
+        UIStyle.compactButton(exportExcelButton, 36);
         exportExcelButton.setToolTipText("Xuất toàn bộ danh sách đơn thuốc theo bộ lọc hiện tại");
         exportExcelButton.addActionListener(event -> exportPrescriptions());
         actions.add(exportExcelButton);
         refreshButton.addActionListener(event -> refreshData());
+        UIStyle.secondaryButton(refreshButton);
+        UIStyle.compactButton(refreshButton, 36);
         actions.add(refreshButton);
-        createButton.setForeground(Color.WHITE);
-        createButton.setBackground(MainFrame.BLUE);
-        createButton.setOpaque(true);
-        createButton.setBorderPainted(false);
-        createButton.setFocusPainted(false);
-        createButton.addActionListener(event -> openEditor(null));
-        actions.add(createButton);
         titleBar.add(actions, BorderLayout.EAST);
         card.add(titleBar, BorderLayout.NORTH);
         JScrollPane tableScroll = new JScrollPane(prescriptionTable);
         tableScroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         tableScroll.getViewport().setBackground(Color.WHITE);
-        tableScroll.setPreferredSize(new Dimension(0, 420));
+        tableScroll.setPreferredSize(new Dimension(0, 0));
+        tableScroll.setMinimumSize(new Dimension(0, 0));
         card.add(tableScroll, BorderLayout.CENTER);
         card.add(createFooter(), BorderLayout.SOUTH);
         root.add(card, BorderLayout.CENTER);
@@ -264,27 +266,32 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private JPanel createFilters() {
-        JPanel card = new JPanel();
+        JPanel card = new JPanel(new BorderLayout(0, 6));
         card.setBackground(Color.WHITE);
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(12, 14, 12, 14)));
+                new EmptyBorder(8, 10, 8, 10)));
         JPanel searchRow = new JPanel(new BorderLayout(8, 0));
         searchRow.setOpaque(false);
         searchField.setPreferredSize(new Dimension(280, 34));
+        searchField.putClientProperty("JTextField.placeholderText",
+                "Mã đơn, lượt khám, bệnh nhân, bác sĩ...");
         searchField.setToolTipText("Tìm theo mã đơn, lượt khám, bệnh nhân hoặc bác sĩ");
+        UIStyle.field(searchField);
         searchField.addActionListener(event -> resetAndLoad());
         searchButton.addActionListener(event -> resetAndLoad());
         clearButton.addActionListener(event -> clearFilters());
         searchRow.add(searchField, BorderLayout.CENTER);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
         buttons.setOpaque(false);
+        UIStyle.secondaryButton(searchButton);
+        UIStyle.compactButton(searchButton, 36);
+        UIStyle.secondaryButton(clearButton);
+        UIStyle.compactButton(clearButton, 36);
         buttons.add(searchButton);
         buttons.add(clearButton);
         searchRow.add(buttons, BorderLayout.EAST);
-        card.add(searchRow);
-        card.add(Box.createVerticalStrut(8));
+        card.add(searchRow, BorderLayout.NORTH);
 
         JPanel filterRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filterRow.setOpaque(false);
@@ -297,23 +304,30 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         filterRow.add(new JLabel("Đến"));
         filterRow.add(toDate);
         statusFilter.setPreferredSize(new Dimension(155, 34));
+        UIStyle.comboBox(statusFilter);
         filterRow.add(statusFilter);
-        card.add(filterRow);
+        card.add(filterRow, BorderLayout.CENTER);
         return card;
     }
 
     private JPanel createCatalogTab() {
-        JPanel card = new JPanel(new BorderLayout(0, 10));
+        JPanel card = new JPanel(new BorderLayout(0, 8));
         card.setBackground(Color.WHITE);
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(12, 12, 12, 12)));
+                new EmptyBorder(8, 10, 8, 10)));
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filters.setOpaque(false);
         catalogSearch.setPreferredSize(new Dimension(300, 34));
+        catalogSearch.putClientProperty("JTextField.placeholderText",
+                "Tìm mã hoặc tên thuốc...");
+        UIStyle.field(catalogSearch);
         catalogSearch.addActionListener(event -> loadCatalog());
         catalogStatusFilter.setPreferredSize(new Dimension(170, 34));
+        UIStyle.comboBox(catalogStatusFilter);
         catalogSearchButton.addActionListener(event -> loadCatalog());
+        UIStyle.secondaryButton(catalogSearchButton);
+        UIStyle.compactButton(catalogSearchButton, 36);
         filters.add(catalogSearch);
         filters.add(catalogStatusFilter);
         filters.add(catalogSearchButton);
@@ -321,7 +335,8 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
         JScrollPane scroll = new JScrollPane(catalogTable);
         scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         scroll.getViewport().setBackground(Color.WHITE);
-        scroll.setPreferredSize(new Dimension(0, 470));
+        scroll.setPreferredSize(new Dimension(0, 0));
+        scroll.setMinimumSize(new Dimension(0, 0));
         card.add(scroll, BorderLayout.CENTER);
         JLabel note = new JLabel(
                 "Danh mục chỉ để tra cứu. Kê đơn không tạo phiếu xuất và không thay đổi tồn kho.");
@@ -366,7 +381,7 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
 
     private void configureTables() {
         configureTable(prescriptionTable,
-                new int[]{85, 80, 85, 160, 115, 145, 145, 130, 105, 110, 125});
+                new int[]{70, 70, 70, 150, 110, 135, 140, 145, 100, 105, 115});
         prescriptionTable.getColumnModel().getColumn(9)
                 .setCellRenderer(new StatusRenderer());
         prescriptionTable.getSelectionModel().addListSelectionListener(event -> {
@@ -382,29 +397,34 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
                 }
             }
         });
-        configureTable(catalogTable, new int[]{100, 220, 180, 105, 155, 95, 155, 125});
+        configureTable(catalogTable, new int[]{85, 205, 170, 100, 145, 90, 145, 115});
         catalogTable.getColumnModel().getColumn(7)
                 .setCellRenderer(new StatusRenderer());
     }
 
     private void configureTable(JTable table, int[] widths) {
         UIStyle.table(table);
-        table.setRowHeight(36);
+        table.setRowHeight(34);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.setFillsViewportHeight(true);
         table.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         table.setGridColor(MainFrame.BORDER);
         table.setShowVerticalLines(false);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         JTableHeader header = table.getTableHeader();
         header.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        header.setPreferredSize(new Dimension(0, 38));
+        header.setPreferredSize(new Dimension(0, 34));
         header.setForeground(MainFrame.MUTED);
         header.setBackground(new Color(0xF5F7FA));
         header.setReorderingAllowed(false);
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        }
+        if (widths.length >= 3) {
+            table.getColumnModel().getColumn(0).setMinWidth(62);
+            table.getColumnModel().getColumn(1).setMinWidth(62);
+            table.getColumnModel().getColumn(2).setMinWidth(62);
         }
     }
 
@@ -925,10 +945,9 @@ final class PrescriptionPanel extends JPanel implements FunctionStatisticsProvid
     }
 
     private void configureDate(JSpinner spinner) {
-        spinner.setEditor(new JSpinner.DateEditor(spinner, "dd/MM/yyyy"));
+        UIStyle.dateSpinner(spinner, "dd/MM/yyyy");
         spinner.setValue(today());
         spinner.setEnabled(false);
-        spinner.setPreferredSize(new Dimension(120, 32));
     }
 
     private Date today() {
