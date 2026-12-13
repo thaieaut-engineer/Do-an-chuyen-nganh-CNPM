@@ -7,10 +7,13 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
+import java.awt.Insets;
 import java.awt.print.PrinterException;
 import java.io.File;
 import java.nio.file.Path;
@@ -23,6 +26,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
@@ -219,7 +223,7 @@ final class PatientPanel extends JPanel {
                 int row = table.rowAtPoint(event.getPoint());
                 if (row >= 0) {
                     table.setRowSelectionInterval(row, row);
-                    showPatientPreview((BenhNhan) tableModel.getValueAt(
+                    showCompactPatientPreview((BenhNhan) tableModel.getValueAt(
                             table.convertRowIndexToModel(row), 6));
                 }
             }
@@ -250,8 +254,7 @@ final class PatientPanel extends JPanel {
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         JPanel listAndDetail = new JPanel(new java.awt.GridBagLayout());
         listAndDetail.setOpaque(false);
-        listAndDetail.setPreferredSize(new Dimension(0, 400));
-        listAndDetail.setMinimumSize(new Dimension(0, 360));
+        listAndDetail.setMinimumSize(new Dimension(0, 0));
         scroll.setPreferredSize(new Dimension(0, 0));
         scroll.setMinimumSize(new Dimension(0, 0));
         java.awt.GridBagConstraints tableConstraints = new java.awt.GridBagConstraints();
@@ -263,8 +266,7 @@ final class PatientPanel extends JPanel {
         tableConstraints.insets = new java.awt.Insets(0, 0, 0, 14);
         listAndDetail.add(scroll, tableConstraints);
 
-        patientDetail.setPreferredSize(new Dimension(0, 400));
-        patientDetail.setMinimumSize(new Dimension(240, 360));
+        patientDetail.setMinimumSize(new Dimension(240, 0));
         patientDetail.setBackground(Color.WHITE);
         patientDetail.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         showEmptyPatientPreview();
@@ -500,6 +502,108 @@ final class PatientPanel extends JPanel {
         patientDetail.add(hint, BorderLayout.CENTER);
         patientDetail.revalidate();
         patientDetail.repaint();
+    }
+
+    private void showCompactPatientPreview(BenhNhan patient) {
+        if (patient == null || patient == hoveredPatient) return;
+        hoveredPatient = patient;
+        patientDetail.removeAll();
+        patientDetail.add(compactPreviewHeader(patient), BorderLayout.NORTH);
+
+        JPanel body = new JPanel(new BorderLayout());
+        body.setBackground(Color.WHITE);
+        body.setBorder(new EmptyBorder(10, 14, 8, 14));
+        JPanel sections = new JPanel();
+        sections.setOpaque(false);
+        sections.setLayout(new BoxLayout(sections, BoxLayout.Y_AXIS));
+        sections.add(patientInfoSection("Thông tin cá nhân", new String[]{
+            "Ngày sinh", patient.ngaySinh() == null ? "Chưa cập nhật" : patient.ngaySinh().format(DATE_FORMAT),
+            "Giới tính", safePatient(patient.gioiTinh())}));
+        sections.add(Box.createVerticalStrut(8));
+        sections.add(patientInfoSection("Thông tin liên hệ", new String[]{
+            "Điện thoại", safePatient(patient.soDienThoai()),
+            "Email", safePatient(patient.email()),
+            "Địa chỉ", safePatient(patient.diaChi())}));
+        body.add(sections, BorderLayout.NORTH);
+        JScrollPane scroll = new JScrollPane(body);
+        scroll.setBorder(null);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setUnitIncrement(12);
+        patientDetail.add(scroll, BorderLayout.CENTER);
+        patientDetail.add(createPreviewActions(), BorderLayout.SOUTH);
+        patientDetail.revalidate();
+        patientDetail.repaint();
+    }
+
+    private JPanel compactPreviewHeader(BenhNhan patient) {
+        JPanel header = new JPanel(new BorderLayout(10, 0));
+        header.setBackground(MainFrame.NAVY);
+        header.setBorder(new EmptyBorder(4, 12, 4, 12));
+        JLabel avatar = new CircularAvatarLabel(patientInitials(patient.hoTen()));
+        avatar.setPreferredSize(new Dimension(48, 48));
+        avatar.setMaximumSize(new Dimension(48, 48));
+        avatar.setBackground(new Color(218, 250, 245));
+        avatar.setForeground(new Color(17, 143, 132));
+        avatar.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        header.add(avatar, BorderLayout.WEST);
+        JPanel text = new JPanel();
+        text.setOpaque(false);
+        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+        JLabel name = new JLabel(safePatient(patient.hoTen()));
+        name.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        name.setForeground(Color.WHITE);
+        JLabel id = new JLabel(safePatient(patient.maBenhNhan()));
+        id.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        id.setForeground(new Color(203, 213, 225));
+        JLabel status = new JLabel("HoatDong".equals(patient.trangThai()) ? "Đang hoạt động" : "Tạm khóa");
+        status.setOpaque(true);
+        status.setBackground("HoatDong".equals(patient.trangThai()) ? new Color(21, 149, 112) : new Color(197, 138, 37));
+        status.setForeground(Color.WHITE);
+        status.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        status.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
+        status.setAlignmentX(LEFT_ALIGNMENT);
+        text.add(name);
+        text.add(Box.createVerticalStrut(2));
+        text.add(id);
+        text.add(Box.createVerticalStrut(4));
+        text.add(status);
+        header.add(text, BorderLayout.CENTER);
+        return header;
+    }
+
+    private JPanel patientInfoSection(String title, String[] values) {
+        JPanel section = new JPanel(new BorderLayout(0, 4));
+        section.setOpaque(false);
+        JLabel heading = new JLabel(title);
+        heading.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        heading.setForeground(MainFrame.TEXT);
+        section.add(heading, BorderLayout.NORTH);
+        JPanel rows = new JPanel(new GridBagLayout());
+        rows.setOpaque(false);
+        for (int i = 0; i < values.length; i += 2) {
+            GridBagConstraints labelConstraints = new GridBagConstraints();
+            labelConstraints.gridx = 0; labelConstraints.gridy = i / 2;
+            labelConstraints.anchor = GridBagConstraints.NORTHWEST;
+            labelConstraints.insets = new Insets(3, 0, 3, 8);
+            JLabel label = new JLabel(values[i]);
+            label.setForeground(MainFrame.MUTED);
+            rows.add(label, labelConstraints);
+            GridBagConstraints valueConstraints = new GridBagConstraints();
+            valueConstraints.gridx = 1; valueConstraints.gridy = i / 2;
+            valueConstraints.weightx = 1; valueConstraints.fill = GridBagConstraints.HORIZONTAL;
+            valueConstraints.anchor = GridBagConstraints.NORTHWEST;
+            valueConstraints.insets = new Insets(3, 0, 3, 0);
+            JLabel value = new JLabel("<html><div style='width:150px'>" + safePatient(values[i + 1])
+                    + "</div></html>");
+            value.setForeground(MainFrame.TEXT);
+            rows.add(value, valueConstraints);
+        }
+        section.add(rows, BorderLayout.CENTER);
+        JPanel separator = new JPanel();
+        separator.setBackground(MainFrame.BORDER);
+        separator.setPreferredSize(new Dimension(1, 1));
+        section.add(separator, BorderLayout.SOUTH);
+        return section;
     }
 
     private void showPatientPreview(BenhNhan patient) {
