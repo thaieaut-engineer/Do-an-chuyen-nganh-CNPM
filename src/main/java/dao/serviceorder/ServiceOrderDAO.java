@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import model.serviceorder.EligibleOrderVisit;
 import model.serviceorder.ServiceCatalogItem;
+import model.serviceorder.ServiceCatalogDraft;
 import model.serviceorder.ServiceOrderDetail;
 import model.serviceorder.ServiceOrderDraft;
 import model.serviceorder.ServiceOrderFilter;
@@ -200,6 +201,148 @@ public final class ServiceOrderDAO {
             return List.copyOf(types);
         } catch (SQLException exception) {
             throw databaseError("findServiceTypes", exception);
+        }
+    }
+
+    public void createService(ServiceCatalogDraft draft, long accountId) {
+        String sql = """
+                INSERT INTO dbo.DichVu
+                    (MaDichVu, TenDichVu, LoaiDichVu, DonViTinh, MoTa, TrangThai)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """;
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setString(1, draft.maDichVu().trim());
+                statement.setNString(2, draft.tenDichVu().trim());
+                statement.setNString(3, blankToNull(draft.loaiDichVu()));
+                statement.setNString(4, blankToNull(draft.donViTinh()));
+                statement.setNString(5, blankToNull(draft.moTa()));
+                statement.setString(6, draft.trangThai());
+                statement.executeUpdate();
+                upsertCurrentServicePrice(connection, draft.maDichVu(), draft.donGia());
+                recordServiceAudit(connection, accountId, draft.maDichVu(), "TAO_DICH_VU");
+                connection.commit();
+            } catch (ServiceOrderDAOException exception) {
+                rollback(connection, exception);
+                throw exception;
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                if (isDuplicateKey(exception)) {
+                    throw new ServiceOrderDAOException(
+                            "Mã dịch vụ đã tồn tại. Vui lòng nhập mã khác.", exception);
+                }
+                throw databaseError("createService", exception);
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        } catch (SQLException exception) {
+            throw databaseError("createService", exception);
+        }
+    }
+
+    public void updateService(ServiceCatalogDraft draft, long accountId) {
+        String sql = """
+                UPDATE dbo.DichVu
+                SET TenDichVu = ?, LoaiDichVu = ?, DonViTinh = ?, MoTa = ?, TrangThai = ?
+                WHERE MaDichVu = ?
+                """;
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setNString(1, draft.tenDichVu().trim());
+                statement.setNString(2, blankToNull(draft.loaiDichVu()));
+                statement.setNString(3, blankToNull(draft.donViTinh()));
+                statement.setNString(4, blankToNull(draft.moTa()));
+                statement.setString(5, draft.trangThai());
+                statement.setString(6, draft.maDichVu().trim());
+                if (statement.executeUpdate() != 1) {
+                    throw new ServiceOrderDAOException("Không tìm thấy dịch vụ cần cập nhật.");
+                }
+                upsertCurrentServicePrice(connection, draft.maDichVu(), draft.donGia());
+                recordServiceAudit(connection, accountId, draft.maDichVu(), "CAP_NHAT_DICH_VU");
+                connection.commit();
+            } catch (ServiceOrderDAOException exception) {
+                rollback(connection, exception);
+                throw exception;
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                throw databaseError("updateService", exception);
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        } catch (SQLException exception) {
+            throw databaseError("updateService", exception);
+        }
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private boolean isDuplicateKey(SQLException exception) {
+        return exception.getErrorCode() == 2601
+                || exception.getErrorCode() == 2627
+                || "23000".equals(exception.getSQLState());
+    }
+
+    private void upsertCurrentServicePrice(
+            Connection connection, String serviceId, BigDecimal price) throws SQLException {
+        long priceListId;
+        String findPriceList = """
+                SELECT TOP (1) MaBangGia
+                FROM dbo.BangGiaDichVu
+                WHERE TrangThai = N'DangApDung'
+                  AND TuNgay <= CONVERT(date, SYSDATETIME())
+                  AND (DenNgay IS NULL OR DenNgay >= CONVERT(date, SYSDATETIME()))
+                ORDER BY TuNgay DESC, MaBangGia DESC
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(findPriceList);
+                ResultSet result = statement.executeQuery()) {
+            if (!result.next()) {
+                throw new ServiceOrderDAOException(
+                        "Chưa có bảng giá dịch vụ đang áp dụng để lưu giá.");
+            }
+            priceListId = result.getLong(1);
+        }
+
+        String update = """
+                UPDATE dbo.ChiTietBangGia
+                SET DonGia = ?
+                WHERE MaBangGia = ? AND MaDichVu = ?
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(update)) {
+            statement.setBigDecimal(1, price);
+            statement.setLong(2, priceListId);
+            statement.setString(3, serviceId.trim());
+            if (statement.executeUpdate() == 0) {
+                String insert = """
+                        INSERT INTO dbo.ChiTietBangGia (MaBangGia, MaDichVu, DonGia)
+                        VALUES (?, ?, ?)
+                        """;
+                try (PreparedStatement insertStatement = connection.prepareStatement(insert)) {
+                    insertStatement.setLong(1, priceListId);
+                    insertStatement.setString(2, serviceId.trim());
+                    insertStatement.setBigDecimal(3, price);
+                    insertStatement.executeUpdate();
+                }
+            }
+        }
+    }
+
+    private void recordServiceAudit(
+            Connection connection, long accountId, String serviceId, String action)
+            throws SQLException {
+        String sql = """
+                INSERT INTO dbo.NhatKyHeThong
+                    (MaTaiKhoan, HanhDong, DoiTuong, MaDoiTuong, NoiDung)
+                VALUES (?, ?, N'DichVu', ?, N'')
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, accountId);
+            statement.setNString(2, action);
+            statement.setString(3, serviceId.trim());
+            statement.executeUpdate();
         }
     }
 

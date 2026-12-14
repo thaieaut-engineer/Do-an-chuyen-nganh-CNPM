@@ -35,6 +35,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
@@ -512,7 +513,7 @@ final class PatientPanel extends JPanel {
 
         JPanel body = new JPanel(new BorderLayout());
         body.setBackground(Color.WHITE);
-        body.setBorder(new EmptyBorder(10, 14, 8, 14));
+        body.setBorder(new EmptyBorder(10, 16, 8, 16));
         JPanel sections = new JPanel();
         sections.setOpaque(false);
         sections.setLayout(new BoxLayout(sections, BoxLayout.Y_AXIS));
@@ -528,6 +529,8 @@ final class PatientPanel extends JPanel {
         JScrollPane scroll = new JScrollPane(body);
         scroll.setBorder(null);
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getViewport().setBackground(Color.WHITE);
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(7, 0));
         scroll.getVerticalScrollBar().setUnitIncrement(12);
         patientDetail.add(scroll, BorderLayout.CENTER);
         patientDetail.add(createPreviewActions(), BorderLayout.SOUTH);
@@ -538,14 +541,21 @@ final class PatientPanel extends JPanel {
     private JPanel compactPreviewHeader(BenhNhan patient) {
         JPanel header = new JPanel(new BorderLayout(10, 0));
         header.setBackground(MainFrame.NAVY);
-        header.setBorder(new EmptyBorder(4, 12, 4, 12));
+        header.setBorder(new EmptyBorder(16, 16, 16, 16));
         JLabel avatar = new CircularAvatarLabel(patientInitials(patient.hoTen()));
-        avatar.setPreferredSize(new Dimension(48, 48));
-        avatar.setMaximumSize(new Dimension(48, 48));
+        avatar.setPreferredSize(new Dimension(56, 56));
+        avatar.setMinimumSize(new Dimension(56, 56));
+        avatar.setMaximumSize(new Dimension(56, 56));
         avatar.setBackground(new Color(218, 250, 245));
         avatar.setForeground(new Color(17, 143, 132));
         avatar.setFont(new Font("Segoe UI", Font.BOLD, 16));
-        header.add(avatar, BorderLayout.WEST);
+        JPanel avatarSlot = new JPanel(new GridBagLayout());
+        avatarSlot.setOpaque(false);
+        avatarSlot.setPreferredSize(new Dimension(56, 56));
+        avatarSlot.setMinimumSize(new Dimension(56, 56));
+        avatarSlot.setMaximumSize(new Dimension(56, 56));
+        avatarSlot.add(avatar);
+        header.add(avatarSlot, BorderLayout.WEST);
         JPanel text = new JPanel();
         text.setOpaque(false);
         text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
@@ -560,7 +570,8 @@ final class PatientPanel extends JPanel {
         status.setBackground("HoatDong".equals(patient.trangThai()) ? new Color(21, 149, 112) : new Color(197, 138, 37));
         status.setForeground(Color.WHITE);
         status.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        status.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 6));
+        status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+        status.putClientProperty("FlatLaf.style", "arc: 999");
         status.setAlignmentX(LEFT_ALIGNMENT);
         text.add(name);
         text.add(Box.createVerticalStrut(2));
@@ -576,7 +587,7 @@ final class PatientPanel extends JPanel {
         section.setOpaque(false);
         JLabel heading = new JLabel(title);
         heading.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        heading.setForeground(MainFrame.TEXT);
+        heading.setForeground(MainFrame.TEAL);
         section.add(heading, BorderLayout.NORTH);
         JPanel rows = new JPanel(new GridBagLayout());
         rows.setOpaque(false);
@@ -584,18 +595,31 @@ final class PatientPanel extends JPanel {
             GridBagConstraints labelConstraints = new GridBagConstraints();
             labelConstraints.gridx = 0; labelConstraints.gridy = i / 2;
             labelConstraints.anchor = GridBagConstraints.NORTHWEST;
-            labelConstraints.insets = new Insets(3, 0, 3, 8);
+            labelConstraints.insets = new Insets(3, 0, 3, 10);
             JLabel label = new JLabel(values[i]);
             label.setForeground(MainFrame.MUTED);
+            label.setPreferredSize(new Dimension(100, label.getPreferredSize().height));
             rows.add(label, labelConstraints);
             GridBagConstraints valueConstraints = new GridBagConstraints();
             valueConstraints.gridx = 1; valueConstraints.gridy = i / 2;
             valueConstraints.weightx = 1; valueConstraints.fill = GridBagConstraints.HORIZONTAL;
             valueConstraints.anchor = GridBagConstraints.NORTHWEST;
             valueConstraints.insets = new Insets(3, 0, 3, 0);
-            JLabel value = new JLabel("<html><div style='width:150px'>" + safePatient(values[i + 1])
-                    + "</div></html>");
+            JTextArea value = new JTextArea(safePatient(values[i + 1]));
+            value.setFont(new Font("Segoe UI", Font.PLAIN, 12));
             value.setForeground(MainFrame.TEXT);
+            value.setBackground(Color.WHITE);
+            value.setLineWrap(true);
+            value.setWrapStyleWord(true);
+            value.setEditable(false);
+            value.setFocusable(false);
+            value.setBorder(null);
+            value.setOpaque(false);
+            value.setRows(1);
+            value.setMinimumSize(new Dimension(0, value.getPreferredSize().height));
+            value.setPreferredSize(new Dimension(0, value.getPreferredSize().height));
+            valueConstraints.weighty = 0;
+            valueConstraints.fill = GridBagConstraints.BOTH;
             rows.add(value, valueConstraints);
         }
         section.add(rows, BorderLayout.CENTER);
@@ -660,11 +684,10 @@ final class PatientPanel extends JPanel {
         actions.setBackground(Color.WHITE);
         actions.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, MainFrame.BORDER),
-                new EmptyBorder(10, 12, 12, 12)));
+                new EmptyBorder(6, 12, 8, 12)));
         detailsButton.setPreferredSize(new Dimension(0, 38));
         detailsButton.setMinimumSize(new Dimension(0, 38));
         detailsButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        detailsButton.setText("Xem chi tiết hồ sơ");
         detailsButton.setText("Xem chi tiết");
         actions.add(detailsButton);
         if (canEdit()) {

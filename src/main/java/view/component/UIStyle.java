@@ -23,21 +23,29 @@ import javax.swing.table.JTableHeader;
 
 /** Bộ quy chuẩn hiển thị dùng chung cho các màn hình của hệ thống. */
 public final class UIStyle {
-    public static final Color PRIMARY = new Color(0x02B5AB);
-    public static final Color PRIMARY_DARK = new Color(0x008F88);
-    public static final Color SUCCESS = new Color(0x168A5B);
-    public static final Color WARNING = new Color(0xC98200);
-    public static final Color DANGER = new Color(0xD04455);
+    /** Shared design tokens. Keep these values in one place so every module renders consistently. */
+    public static final Color NAVY = new Color(0x192B43);
+    public static final Color PRIMARY = new Color(0x00A9A5);
+    public static final Color PRIMARY_DARK = new Color(0x008C89);
+    public static final Color PAGE = new Color(0xF3F6F9);
+    public static final Color SUCCESS = new Color(0x16845B);
+    public static final Color WARNING = new Color(0xD97706);
+    public static final Color DANGER = new Color(0xCF4055);
     public static final Color INFO = new Color(0x2F73C8);
     public static final Color PURPLE = new Color(0x7654B8);
-    public static final Color SURFACE = Color.WHITE;
+    public static final Color SURFACE = new Color(0xFFFFFF);
     public static final Color SUBTLE = new Color(0xF8FAFC);
-    public static final Color BORDER = new Color(0xE3E9EF);
-    public static final Color TEXT = new Color(0x223043);
+    public static final Color BORDER = new Color(0xDCE3EA);
+    public static final Color TEXT = NAVY;
     public static final Color MUTED = new Color(0x778495);
     public static final Font BODY_FONT = new Font("Segoe UI", Font.PLAIN, 13);
     public static final Font LABEL_FONT = new Font("Segoe UI", Font.BOLD, 12);
     public static final Font TITLE_FONT = new Font("Segoe UI", Font.BOLD, 20);
+    public static final int CONTROL_HEIGHT = 38;
+    public static final int TABLE_ROW_HEIGHT = 38;
+    public static final int TABLE_HEADER_HEIGHT = 42;
+    public static final int CORNER_RADIUS = 8;
+    public static final int GAP = 8;
 
     private UIStyle() {
     }
@@ -53,12 +61,12 @@ public final class UIStyle {
         javax.swing.UIManager.put("Spinner.font", BODY_FONT);
         javax.swing.UIManager.put("Table.font", BODY_FONT);
         javax.swing.UIManager.put("TableHeader.font", LABEL_FONT);
-        javax.swing.UIManager.put("Table.rowHeight", 38);
+        javax.swing.UIManager.put("Table.rowHeight", TABLE_ROW_HEIGHT);
         javax.swing.UIManager.put("Table.showGrid", false);
         javax.swing.UIManager.put("ScrollBar.width", 11);
-        javax.swing.UIManager.put("Component.arc", 8);
-        javax.swing.UIManager.put("Button.arc", 8);
-        javax.swing.UIManager.put("TextComponent.arc", 8);
+        javax.swing.UIManager.put("Component.arc", CORNER_RADIUS);
+        javax.swing.UIManager.put("Button.arc", CORNER_RADIUS);
+        javax.swing.UIManager.put("TextComponent.arc", CORNER_RADIUS);
         javax.swing.UIManager.put("TextField.margin", new Insets(8, 11, 8, 11));
         javax.swing.UIManager.put("PasswordField.margin", new Insets(8, 11, 8, 11));
         javax.swing.UIManager.put("ComboBox.padding", new Insets(6, 10, 6, 10));
@@ -89,7 +97,7 @@ public final class UIStyle {
         javax.swing.UIManager.put("TabbedPane.selectedBackground", SURFACE);
         javax.swing.UIManager.put("TabbedPane.underlineColor", PRIMARY);
         javax.swing.UIManager.put("TabbedPane.showTabSeparators", false);
-        javax.swing.UIManager.put("TabbedPane.tabHeight", 38);
+        javax.swing.UIManager.put("TabbedPane.tabHeight", CONTROL_HEIGHT);
         javax.swing.UIManager.put("TabbedPane.tabInsets", new Insets(0, 16, 0, 16));
         javax.swing.UIManager.put("TitlePane.unifiedBackground", SURFACE);
         javax.swing.UIManager.put("TitlePane.centerTitle", false);
@@ -102,9 +110,9 @@ public final class UIStyle {
         button.setOpaque(true);
         button.setBorderPainted(false);
         button.setFocusPainted(false);
-        button.setMargin(new Insets(8, 14, 8, 14));
+        button.setMargin(new Insets(7, 14, 7, 14));
         button.putClientProperty("JButton.buttonType", "roundRect");
-        button.putClientProperty("FlatLaf.style", "focusWidth: 0; hoverBackground: #0AAEA5; pressedBackground: #008F88");
+        button.putClientProperty("FlatLaf.style", "focusWidth: 0; hoverBackground: #14B8B3; pressedBackground: #008C89");
         decorateButton(button, Color.WHITE);
         button.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
     }
@@ -116,7 +124,7 @@ public final class UIStyle {
         button.setOpaque(true);
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
-                new EmptyBorder(8, 12, 8, 12)));
+                new EmptyBorder(7, 12, 7, 12)));
         button.setFocusPainted(false);
         button.putClientProperty("JButton.buttonType", "roundRect");
         button.putClientProperty("FlatLaf.style", "focusWidth: 0; hoverBackground: #F1F8F8");
@@ -127,7 +135,7 @@ public final class UIStyle {
 
     /** Applies a DPI-aware compact size after the button text and icon are set. */
     public static void compactButton(JButton button) {
-        compactButton(button, 38);
+        compactButton(button, CONTROL_HEIGHT);
     }
 
     public static void compactButton(JButton button, int height) {
@@ -141,7 +149,8 @@ public final class UIStyle {
                 + margin.left + margin.right + insets.left + insets.right;
         width = Math.max(width, button.getPreferredSize().width);
         button.setPreferredSize(new java.awt.Dimension(width, height));
-        button.setMinimumSize(new java.awt.Dimension(width, height));
+        // Do not freeze the width: parent layouts must be able to shrink or grow the button.
+        button.setMinimumSize(new java.awt.Dimension(0, height));
         button.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, height));
     }
 
@@ -150,7 +159,7 @@ public final class UIStyle {
         java.awt.Dimension preferred = component.getPreferredSize();
         int width = Math.max(0, preferred == null ? 0 : preferred.width);
         component.setPreferredSize(new java.awt.Dimension(width, height));
-        component.setMinimumSize(new java.awt.Dimension(width, height));
+        component.setMinimumSize(new java.awt.Dimension(0, height));
         component.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, height));
     }
 
@@ -165,9 +174,9 @@ public final class UIStyle {
         spinner(spinner);
         int textWidth = field.getFontMetrics(field.getFont()).stringWidth(pattern);
         int width = Math.max(118, textWidth + 48);
-        spinner.setPreferredSize(new java.awt.Dimension(width, 36));
-        spinner.setMinimumSize(new java.awt.Dimension(110, 36));
-        spinner.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 36));
+        spinner.setPreferredSize(new java.awt.Dimension(width, CONTROL_HEIGHT));
+        spinner.setMinimumSize(new java.awt.Dimension(0, CONTROL_HEIGHT));
+        spinner.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, CONTROL_HEIGHT));
     }
 
     public static void dangerButton(JButton button) {
@@ -297,7 +306,7 @@ public final class UIStyle {
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
                 new EmptyBorder(8, 11, 8, 11)));
-        field.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #02B5AB");
+        field.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #00A9A5");
     }
 
     public static void passwordField(JPasswordField field) {
@@ -307,7 +316,7 @@ public final class UIStyle {
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
                 new EmptyBorder(8, 11, 8, 11)));
-        field.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #02B5AB");
+        field.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #00A9A5");
     }
 
     public static void textArea(JTextArea area) {
@@ -317,21 +326,21 @@ public final class UIStyle {
         area.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),
                 new EmptyBorder(9, 11, 9, 11)));
-        area.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #02B5AB");
+        area.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #00A9A5");
     }
 
     public static void comboBox(JComboBox<?> comboBox) {
         comboBox.setFont(BODY_FONT);
         comboBox.setForeground(TEXT);
         comboBox.setBackground(SURFACE);
-        comboBox.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #02B5AB");
+        comboBox.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #00A9A5");
     }
 
     public static void spinner(JSpinner spinner) {
         spinner.setFont(BODY_FONT);
         spinner.setForeground(TEXT);
         spinner.setBackground(SURFACE);
-        spinner.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #02B5AB");
+        spinner.putClientProperty("FlatLaf.style", "focusWidth: 1; focusedBorderColor: #00A9A5");
     }
 
     public static void table(JTable table) {
@@ -342,12 +351,12 @@ public final class UIStyle {
         table.setSelectionForeground(TEXT);
         table.setGridColor(BORDER);
         table.setShowVerticalLines(false);
-        table.setRowHeight(38);
+        table.setRowHeight(TABLE_ROW_HEIGHT);
         table.setIntercellSpacing(new java.awt.Dimension(0, 1));
         table.setFillsViewportHeight(true);
         table.setDefaultRenderer(Object.class, new StatusCellRenderer());
         JTableHeader header = table.getTableHeader();
-        header.setPreferredSize(new java.awt.Dimension(0, 38));
+        header.setPreferredSize(new java.awt.Dimension(0, TABLE_HEADER_HEIGHT));
         header.setBackground(SUBTLE);
         header.setForeground(MUTED);
         header.setFont(new Font("Segoe UI", Font.BOLD, 11));

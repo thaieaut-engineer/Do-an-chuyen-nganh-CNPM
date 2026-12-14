@@ -93,6 +93,8 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
     private final JButton editButton = new JButton("Chỉnh sửa");
     private final JButton cancelOrderButton = new JButton("Hủy chỉ định");
     private final JButton catalogSearchButton = new JButton("Tìm dịch vụ");
+    private final JButton addServiceButton = new JButton("Thêm dịch vụ");
+    private final JButton editServiceButton = new JButton("Chỉnh sửa");
     private final DefaultTableModel orderModel = new DefaultTableModel(
             new Object[]{"Mã chỉ định", "Mã lượt", "Mã BN", "Bệnh nhân",
                 "Dịch vụ", "Loại dịch vụ", "Bác sĩ phụ trách",
@@ -319,6 +321,30 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         card.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(MainFrame.BORDER),
                 new EmptyBorder(8, 10, 8, 10)));
+        JPanel top = new JPanel(new BorderLayout(0, 8));
+        top.setOpaque(false);
+        JPanel titleBar = new JPanel(new BorderLayout());
+        titleBar.setOpaque(false);
+        JLabel title = new JLabel("Danh mục dịch vụ");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        title.setForeground(MainFrame.TEXT);
+        titleBar.add(title, BorderLayout.WEST);
+        UIStyle.primaryButton(addServiceButton);
+        UIStyle.compactButton(addServiceButton, 36);
+        addServiceButton.setVisible(canManageServiceCatalog());
+        addServiceButton.addActionListener(event -> openServiceCatalogDialog());
+        UIStyle.secondaryButton(editServiceButton);
+        UIStyle.compactButton(editServiceButton, 36);
+        editServiceButton.setVisible(canManageServiceCatalog());
+        editServiceButton.setEnabled(false);
+        editServiceButton.addActionListener(event -> editSelectedService());
+        JPanel titleActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        titleActions.setOpaque(false);
+        titleActions.add(editServiceButton);
+        titleActions.add(addServiceButton);
+        titleBar.add(titleActions, BorderLayout.EAST);
+        top.add(titleBar, BorderLayout.NORTH);
+
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         filters.setOpaque(false);
         catalogSearch.setPreferredSize(new Dimension(300, 34));
@@ -334,7 +360,8 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         filters.add(catalogSearch);
         filters.add(catalogTypeFilter);
         filters.add(catalogSearchButton);
-        card.add(filters, BorderLayout.NORTH);
+        top.add(filters, BorderLayout.CENTER);
+        card.add(top, BorderLayout.NORTH);
         JScrollPane scroll = new JScrollPane(catalogTable);
         scroll.setBorder(BorderFactory.createLineBorder(MainFrame.BORDER));
         scroll.getViewport().setBackground(Color.WHITE);
@@ -347,6 +374,30 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         note.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         card.add(note, BorderLayout.SOUTH);
         return card;
+    }
+
+    private boolean canManageServiceCatalog() {
+        return session.hasRole("VT-ADMIN") || session.hasRole("VT-QUANLY");
+    }
+
+    private void openServiceCatalogDialog() {
+        if (!canManageServiceCatalog()) {
+            return;
+        }
+        new ServiceCatalogDialog(
+                SwingUtilities.getWindowAncestor(this), session, serviceOrderBUS,
+                this::loadCatalog).setVisible(true);
+    }
+
+    private void editSelectedService() {
+        if (!canManageServiceCatalog()) return;
+        int viewRow = catalogTable.getSelectedRow();
+        if (viewRow < 0) return;
+        int modelRow = catalogTable.convertRowIndexToModel(viewRow);
+        if (modelRow < 0 || modelRow >= services.size()) return;
+        new ServiceCatalogDialog(
+                SwingUtilities.getWindowAncestor(this), session, serviceOrderBUS,
+                services.get(modelRow), this::loadCatalog).setVisible(true);
     }
 
     private JPanel createFooter() {
@@ -400,6 +451,12 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         });
         configureTable(catalogTable, new int[]{85, 210, 175, 100, 165, 115});
         catalogTable.getColumnModel().getColumn(5).setCellRenderer(new StatusRenderer());
+        catalogTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!event.getValueIsAdjusting()) {
+                editServiceButton.setEnabled(canManageServiceCatalog()
+                        && catalogTable.getSelectedRow() >= 0);
+            }
+        });
     }
 
     private void configureTable(JTable table, int[] widths) {
@@ -1005,6 +1062,9 @@ final class ServiceOrderPanel extends JPanel implements FunctionStatisticsProvid
         statusFilter.setEnabled(enabled);
         orderTypeFilter.setEnabled(enabled);
         createButton.setEnabled(enabled);
+        addServiceButton.setEnabled(enabled && canManageServiceCatalog());
+        editServiceButton.setEnabled(enabled && canManageServiceCatalog()
+                && catalogTable.getSelectedRow() >= 0);
         exportExcelButton.setEnabled(enabled);
         orderTable.setEnabled(enabled);
         catalogSearch.setEnabled(enabled);

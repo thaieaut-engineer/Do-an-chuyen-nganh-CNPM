@@ -40,13 +40,13 @@ import model.auth.AuthenticatedSession;
 import view.component.UIStyle;
 
 public class MainFrame extends JFrame {
-    static final Color NAVY = new Color(24, 43, 69);
-    static final Color BLUE = new Color(0x02B5AB);
+    static final Color NAVY = UIStyle.NAVY;
+    static final Color BLUE = UIStyle.PRIMARY;
     static final Color TEAL = BLUE;
-    static final Color PAGE = new Color(246, 248, 251);
-    static final Color TEXT = new Color(34, 48, 67);
-    static final Color MUTED = new Color(119, 132, 149);
-    static final Color BORDER = new Color(229, 234, 240);
+    static final Color PAGE = UIStyle.PAGE;
+    static final Color TEXT = UIStyle.TEXT;
+    static final Color MUTED = UIStyle.MUTED;
+    static final Color BORDER = UIStyle.BORDER;
 
     private final AuthenticatedSession session;
     private final AuthenticationBUS authenticationBUS = new AuthenticationBUS();
@@ -154,11 +154,8 @@ public class MainFrame extends JFrame {
             try {
                 FlatLightLaf.setup();
                 UIStyle.applyGlobalDefaults();
-                UIManager.put("Button.arc", 12);
-                UIManager.put("Component.arc", 12);
-                UIManager.put("ProgressBar.arc", 12);
-                UIManager.put("Component.focusColor", new Color(0x02B5AB));
-                UIManager.put("Component.focusedBorderColor", new Color(0x02B5AB));
+                // UIStyle owns the shared tokens and component defaults.
+                UIManager.put("ProgressBar.arc", UIStyle.CORNER_RADIUS);
 
                 new view.auth.LoginFrame().setVisible(true);
             } catch (Exception e) {
@@ -180,7 +177,6 @@ public class MainFrame extends JFrame {
         }
         sidebar.setActivePage(title);
         header.setPageTitle(title);
-        workspaceTabs.setSelectedIndex(0);
         showWorkspaceLayout("Tổng quan".equals(title));
         JPanel page;
         if (title.equals("Tổng quan")) {
@@ -401,8 +397,7 @@ public class MainFrame extends JFrame {
         if (overview) {
             workspaceCenter.add(overviewHost, BorderLayout.CENTER);
         } else {
-            workspaceTabs.setComponentAt(0, pageHost);
-            workspaceCenter.add(workspaceTabs, BorderLayout.CENTER);
+            workspaceCenter.add(pageHost, BorderLayout.CENTER);
         }
         workspaceCenter.revalidate();
         workspaceCenter.repaint();

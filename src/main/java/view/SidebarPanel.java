@@ -40,7 +40,7 @@ final class SidebarPanel extends JPanel {
     SidebarPanel(AuthenticatedSession session, Consumer<String> onNavigate) {
         super(new BorderLayout());
         setBackground(MainFrame.NAVY);
-        setPreferredSize(new Dimension(210, 0));
+        setPreferredSize(new Dimension(232, 0));
         setBorder(new EmptyBorder(14, 9, 10, 9));
 
         JPanel brand = createBrand();
@@ -88,7 +88,7 @@ final class SidebarPanel extends JPanel {
 
     void toggleCollapsed() {
         collapsed = !collapsed;
-        setPreferredSize(new Dimension(collapsed ? 72 : 210, 0));
+        setPreferredSize(new Dimension(collapsed ? 72 : 232, 0));
         buttons.forEach((name, button) -> {
             button.setText(collapsed ? "" : name);
             button.setHorizontalAlignment(collapsed ? SwingConstants.CENTER : SwingConstants.LEFT);

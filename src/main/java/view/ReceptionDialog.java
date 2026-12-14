@@ -25,6 +25,7 @@ import javax.swing.SwingWorker;
 import javax.swing.border.EmptyBorder;
 import model.auth.AuthenticatedSession;
 import model.reception.ReceptionAppointment;
+import view.component.UIStyle;
 
 final class ReceptionDialog extends JDialog {
     private static final DateTimeFormatter DATE_FORMAT =
@@ -36,8 +37,8 @@ final class ReceptionDialog extends JDialog {
     private final JLabel message = new JLabel(" ");
     private final JButton confirmButton = new JButton("Xác nhận tiếp nhận");
     private final JButton cancelButton = new JButton("Hủy");
-    private final JTextArea patientInfo = new JTextArea(8, 28);
-    private final JTextArea appointmentInfo = new JTextArea(8, 28);
+    private final JPanel patientCard = new JPanel(new BorderLayout());
+    private final JPanel appointmentCard = new JPanel(new BorderLayout());
     private final JTextArea noteArea = new JTextArea(3, 30);
     private boolean busy;
     private boolean detailsLoaded;
@@ -49,79 +50,71 @@ final class ReceptionDialog extends JDialog {
         this.appointmentId = appointmentId;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(createContent());
-        setMinimumSize(new Dimension(680, 590));
-        setSize(720, 640);
-        setLocationRelativeTo(null);
+        setMinimumSize(new Dimension(600, 480));
+        Dimension available = java.awt.GraphicsEnvironment
+                .getLocalGraphicsEnvironment().getMaximumWindowBounds().getSize();
+        setSize(Math.min(760, available.width - 40), Math.min(620, available.height - 40));
+        setLocationRelativeTo(owner);
         reloadDetails();
     }
 
     private JPanel createContent() {
-        JPanel root = new JPanel(new BorderLayout(0, 14));
-        root.setBackground(Color.WHITE);
-        root.setBorder(new EmptyBorder(20, 22, 16, 22));
+        JPanel root = new JPanel(new BorderLayout(0, 0));
+        root.setBackground(UIStyle.PAGE);
 
-        JPanel fields = new JPanel(new GridBagLayout());
-        fields.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(8, 0, 8, 12);
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.weightx = 1;
-        c.gridx = 0;
-        c.gridy = 0;
-        c.anchor = GridBagConstraints.WEST;
-        JLabel patientLabel = new JLabel("Thông tin bệnh nhân");
-        patientLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        patientLabel.setForeground(MainFrame.TEXT);
-        fields.add(patientLabel, c);
-        c.gridx = 1;
-        JLabel appointmentLabel = new JLabel("Thông tin lịch hẹn");
-        appointmentLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        appointmentLabel.setForeground(MainFrame.TEXT);
-        fields.add(appointmentLabel, c);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(UIStyle.NAVY);
+        header.setBorder(new EmptyBorder(16, 20, 14, 20));
+        JPanel title = new JPanel();
+        title.setOpaque(false);
+        title.setLayout(new javax.swing.BoxLayout(title, javax.swing.BoxLayout.Y_AXIS));
+        JLabel heading = new JLabel("Tiếp nhận bệnh nhân");
+        heading.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        heading.setForeground(Color.WHITE);
+        JLabel subtitle = new JLabel("Xác nhận bệnh nhân đã đến và tạo lượt khám");
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        subtitle.setForeground(new Color(205, 218, 232));
+        title.add(heading);
+        title.add(javax.swing.Box.createVerticalStrut(4));
+        title.add(subtitle);
+        header.add(title, BorderLayout.CENTER);
 
-        c.gridy = 1;
-        c.gridx = 0;
-        c.weighty = 1;
-        c.fill = GridBagConstraints.BOTH;
-        patientInfo.setEditable(false);
-        patientInfo.setLineWrap(true);
-        patientInfo.setWrapStyleWord(true);
-        patientInfo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(8, 8, 8, 8)));
-        patientInfo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        fields.add(new JScrollPane(patientInfo), c);
+        JPanel content = new JPanel(new BorderLayout(0, 10));
+        content.setBackground(UIStyle.PAGE);
+        content.setBorder(new EmptyBorder(16, 18, 12, 18));
+        JPanel cards = new JPanel(new GridBagLayout());
+        cards.setOpaque(false);
+        GridBagConstraints cardConstraints = new GridBagConstraints();
+        cardConstraints.gridy = 0;
+        cardConstraints.weightx = 1;
+        cardConstraints.fill = GridBagConstraints.BOTH;
+        cardConstraints.insets = new Insets(0, 0, 0, 8);
+        cards.add(patientCard, cardConstraints);
+        cardConstraints.gridx = 1;
+        cardConstraints.insets = new Insets(0, 0, 0, 0);
+        cards.add(appointmentCard, cardConstraints);
+        content.add(cards, BorderLayout.NORTH);
 
-        c.gridx = 1;
-        appointmentInfo.setEditable(false);
-        appointmentInfo.setLineWrap(true);
-        appointmentInfo.setWrapStyleWord(true);
-        appointmentInfo.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(8, 8, 8, 8)));
-        appointmentInfo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        fields.add(new JScrollPane(appointmentInfo), c);
-
-        c.gridy = 2;
-        c.gridx = 0;
-        c.gridwidth = 2;
-        c.weighty = 0;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        JLabel noteLabel = new JLabel("Ghi chú tiếp nhận");
-        noteLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        noteLabel.setForeground(MainFrame.TEXT);
-        fields.add(noteLabel, c);
-        c.gridy = 3;
-        c.fill = GridBagConstraints.BOTH;
-        c.weighty = 0;
-        noteArea.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(8, 8, 8, 8)));
-        noteArea.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        JPanel notePanel = new JPanel(new BorderLayout(0, 6));
+        notePanel.setOpaque(false);
+        JLabel noteLabel = sectionTitle("Ghi chú tiếp nhận");
+        notePanel.add(noteLabel, BorderLayout.NORTH);
+        UIStyle.textArea(noteArea);
         noteArea.setRows(4);
+        noteArea.setLineWrap(true);
+        noteArea.setWrapStyleWord(true);
         JScrollPane noteScroll = new JScrollPane(noteArea);
-        noteScroll.setPreferredSize(new Dimension(0, 88));
-        fields.add(noteScroll, c);
+        noteScroll.setBorder(BorderFactory.createLineBorder(UIStyle.BORDER));
+        noteScroll.setPreferredSize(new Dimension(0, 96));
+        noteScroll.getVerticalScrollBar().setPreferredSize(new Dimension(7, 0));
+        notePanel.add(noteScroll, BorderLayout.CENTER);
+        content.add(notePanel, BorderLayout.CENTER);
+
+        JScrollPane contentScroll = new JScrollPane(content);
+        contentScroll.setBorder(null);
+        contentScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        contentScroll.getVerticalScrollBar().setPreferredSize(new Dimension(7, 0));
+        contentScroll.getViewport().setBackground(UIStyle.PAGE);
 
         message.setForeground(new Color(190, 62, 62));
         message.setFont(new Font("Segoe UI", Font.PLAIN, 12));
@@ -132,17 +125,24 @@ final class ReceptionDialog extends JDialog {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
         cancelButton.addActionListener(event -> dispose());
-        confirmButton.setForeground(Color.WHITE);
-        confirmButton.setBackground(MainFrame.BLUE);
-        confirmButton.setOpaque(true);
-        confirmButton.setBorderPainted(false);
+        UIStyle.secondaryButton(cancelButton);
+        UIStyle.primaryButton(confirmButton);
+        UIStyle.compactButton(cancelButton);
+        UIStyle.compactButton(confirmButton);
         confirmButton.addActionListener(event -> confirmReception());
         buttons.add(cancelButton);
         buttons.add(confirmButton);
         footer.add(buttons, BorderLayout.EAST);
 
-        root.add(fields, BorderLayout.CENTER);
+        root.add(header, BorderLayout.NORTH);
+        root.add(contentScroll, BorderLayout.CENTER);
         root.add(footer, BorderLayout.SOUTH);
+        populateCard(patientCard, "01. Thông tin bệnh nhân", new String[][]{
+            {"Trạng thái", "Đang tải..."}
+        }, false);
+        populateCard(appointmentCard, "02. Thông tin lịch hẹn", new String[][]{
+            {"Trạng thái", "Đang tải..."}
+        }, false);
         return root;
     }
 
@@ -159,21 +159,23 @@ final class ReceptionDialog extends JDialog {
             protected void done() {
                 try {
                     ReceptionAppointment appointment = get();
-                    patientInfo.setText(
-                            "Mã bệnh nhân: " + appointment.maBenhNhan() + "\n"
-                            + "Họ tên: " + safe(appointment.hoTenBenhNhan()) + "\n"
-                            + "Ngày sinh: " + "\n"
-                            + "Giới tính: " + "\n"
-                            + "Số điện thoại: " + safe(appointment.soDienThoaiBenhNhan()) + "\n"
-                            + "Địa chỉ: " + "\n"
-                            + "Email: " + "");
-                    appointmentInfo.setText(
-                            "Mã lịch hẹn: " + appointment.maLichHen() + "\n"
-                            + "Thời gian hẹn: " + formatTime(appointment.thoiGianHen()) + "\n"
-                            + "Bác sĩ: " + safe(appointment.tenBacSi()) + "\n"
-                            + "Chuyên khoa: " + safe(appointment.tenChuyenKhoa()) + "\n"
-                            + "Lý do khám: " + safe(appointment.lyDoKham()) + "\n"
-                            + "Trạng thái: " + safe(appointment.trangThai()));
+                    populateCard(patientCard, "01. Thông tin bệnh nhân", new String[][]{
+                        {"Mã bệnh nhân", safe(appointment.maBenhNhan())},
+                        {"Họ tên", safe(appointment.hoTenBenhNhan())},
+                        {"Ngày sinh", "Chưa cập nhật"},
+                        {"Giới tính", "Chưa cập nhật"},
+                        {"Số điện thoại", safe(appointment.soDienThoaiBenhNhan())},
+                        {"Địa chỉ", "Chưa cập nhật"},
+                        {"Email", "Chưa cập nhật"}
+                    }, false);
+                    populateCard(appointmentCard, "02. Thông tin lịch hẹn", new String[][]{
+                        {"Mã lịch hẹn", String.valueOf(appointment.maLichHen())},
+                        {"Thời gian hẹn", formatTime(appointment.thoiGianHen())},
+                        {"Bác sĩ", safe(appointment.tenBacSi())},
+                        {"Chuyên khoa", safe(appointment.tenChuyenKhoa())},
+                        {"Lý do khám", safe(appointment.lyDoKham())},
+                        {"Trạng thái", statusLabel(appointment.trangThai())}
+                    }, true);
                     detailsLoaded = true;
                     setBusy(false, "Sẵn sàng tiếp nhận bệnh nhân.");
                 } catch (InterruptedException exception) {
@@ -185,6 +187,70 @@ final class ReceptionDialog extends JDialog {
                 }
             }
         }.execute();
+    }
+
+    private JLabel sectionTitle(String text) {
+        JLabel title = new JLabel(text);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        title.setForeground(UIStyle.PRIMARY_DARK);
+        return title;
+    }
+
+    private void populateCard(JPanel card, String title, String[][] values, boolean statusBadge) {
+        card.removeAll();
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UIStyle.BORDER),
+                new EmptyBorder(12, 14, 10, 14)));
+        card.add(sectionTitle(title), BorderLayout.NORTH);
+
+        JPanel rows = new JPanel(new GridBagLayout());
+        rows.setOpaque(false);
+        for (int i = 0; i < values.length; i++) {
+            GridBagConstraints labelConstraints = new GridBagConstraints();
+            labelConstraints.gridx = 0;
+            labelConstraints.gridy = i;
+            labelConstraints.anchor = GridBagConstraints.NORTHWEST;
+            labelConstraints.insets = new Insets(6, 0, 0, 10);
+            JLabel label = new JLabel(values[i][0]);
+            label.setForeground(MainFrame.MUTED);
+            label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            rows.add(label, labelConstraints);
+
+            GridBagConstraints valueConstraints = new GridBagConstraints();
+            valueConstraints.gridx = 1;
+            valueConstraints.gridy = i;
+            valueConstraints.weightx = 1;
+            valueConstraints.fill = GridBagConstraints.HORIZONTAL;
+            valueConstraints.anchor = GridBagConstraints.NORTHWEST;
+            valueConstraints.insets = new Insets(6, 0, 0, 0);
+            JLabel value = new JLabel(safe(values[i][1]));
+            value.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            value.setForeground(MainFrame.TEXT);
+            if (statusBadge && "Trạng thái".equals(values[i][0])) {
+                value.setOpaque(true);
+                value.setForeground(UIStyle.SUCCESS);
+                value.setBackground(new Color(0xE4F6EE));
+                value.setBorder(new EmptyBorder(3, 8, 3, 8));
+                value.putClientProperty("FlatLaf.style", "arc: 999");
+            }
+            rows.add(value, valueConstraints);
+        }
+        card.add(rows, BorderLayout.CENTER);
+        card.revalidate();
+        card.repaint();
+    }
+
+    private String statusLabel(String raw) {
+        if (raw == null || raw.isBlank()) return "Chưa cập nhật";
+        return switch (raw) {
+            case "DangKham" -> "Đang khám";
+            case "ChoKham" -> "Chờ khám";
+            case "DaKham" -> "Đã khám";
+            case "DaTiepNhan" -> "Đã tiếp nhận";
+            case "Huy" -> "Đã hủy";
+            default -> raw;
+        };
     }
 
     private void confirmReception() {
@@ -240,10 +306,10 @@ final class ReceptionDialog extends JDialog {
     }
 
     private String formatTime(java.time.LocalDateTime value) {
-        return value == null ? "—" : value.format(DATE_FORMAT);
+        return value == null ? "Chưa cập nhật" : value.format(DATE_FORMAT);
     }
 
     private String safe(String value) {
-        return value == null || value.isBlank() ? "—" : value;
+        return value == null || value.isBlank() ? "Chưa cập nhật" : value;
     }
 }

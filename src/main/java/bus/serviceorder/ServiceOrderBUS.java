@@ -3,10 +3,12 @@ package bus.serviceorder;
 import bus.auth.AuthorizationBUS;
 import dao.serviceorder.ServiceOrderDAO;
 import dao.serviceorder.ServiceOrderDAOException;
+import java.math.BigDecimal;
 import java.util.List;
 import model.auth.AuthenticatedSession;
 import model.serviceorder.EligibleOrderVisit;
 import model.serviceorder.ServiceCatalogItem;
+import model.serviceorder.ServiceCatalogDraft;
 import model.serviceorder.ServiceOrderDetail;
 import model.serviceorder.ServiceOrderDraft;
 import model.serviceorder.ServiceOrderFilter;
@@ -84,6 +86,30 @@ public final class ServiceOrderBUS {
         requireAccess(session);
         try {
             return serviceOrderDAO.findServiceTypes();
+        } catch (ServiceOrderDAOException exception) {
+            throw databaseError(exception);
+        }
+    }
+
+    public void createService(
+            AuthenticatedSession session, ServiceCatalogDraft draft)
+            throws ServiceOrderException {
+        requireCatalogManagement(session);
+        validateServiceDraft(draft);
+        try {
+            serviceOrderDAO.createService(draft, session.getAccountId());
+        } catch (ServiceOrderDAOException exception) {
+            throw databaseError(exception);
+        }
+    }
+
+    public void updateService(
+            AuthenticatedSession session, ServiceCatalogDraft draft)
+            throws ServiceOrderException {
+        requireCatalogManagement(session);
+        validateServiceDraft(draft);
+        try {
+            serviceOrderDAO.updateService(draft, session.getAccountId());
         } catch (ServiceOrderDAOException exception) {
             throw databaseError(exception);
         }
@@ -256,6 +282,49 @@ public final class ServiceOrderBUS {
         }
         if (draft.ghiChu() != null && draft.ghiChu().length() > NOTE_LENGTH_MAX) {
             throw new ServiceOrderException("Ghi chú tối đa 255 ký tự.");
+        }
+    }
+
+    private void validateServiceDraft(ServiceCatalogDraft draft)
+            throws ServiceOrderException {
+        if (draft == null) {
+            throw new ServiceOrderException("Thông tin dịch vụ không hợp lệ.");
+        }
+        if (normalize(draft.maDichVu()).isEmpty()
+                || draft.maDichVu().length() > 20) {
+            throw new ServiceOrderException("Mã dịch vụ là bắt buộc và tối đa 20 ký tự.");
+        }
+        if (normalize(draft.tenDichVu()).isEmpty()
+                || draft.tenDichVu().length() > 150) {
+            throw new ServiceOrderException("Tên dịch vụ là bắt buộc và tối đa 150 ký tự.");
+        }
+        if (draft.loaiDichVu() != null && draft.loaiDichVu().length() > 80) {
+            throw new ServiceOrderException("Loại dịch vụ tối đa 80 ký tự.");
+        }
+        if (draft.donViTinh() != null && draft.donViTinh().length() > 30) {
+            throw new ServiceOrderException("Đơn vị tính tối đa 30 ký tự.");
+        }
+        if (draft.moTa() != null && draft.moTa().length() > 255) {
+            throw new ServiceOrderException("Mô tả tối đa 255 ký tự.");
+        }
+        if (!"DangApDung".equals(draft.trangThai())
+                && !"NgungApDung".equals(draft.trangThai())) {
+            throw new ServiceOrderException("Trạng thái dịch vụ không hợp lệ.");
+        }
+        if (draft.donGia() == null || draft.donGia().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ServiceOrderException("Giá dịch vụ phải lớn hơn 0.");
+        }
+        if (draft.donGia().scale() > 2) {
+            throw new ServiceOrderException("Giá dịch vụ chỉ được có tối đa 2 chữ số thập phân.");
+        }
+    }
+
+    private void requireCatalogManagement(AuthenticatedSession session)
+            throws ServiceOrderException {
+        requireAccess(session);
+        if (!session.hasRole("VT-ADMIN") && !session.hasRole("VT-QUANLY")) {
+            throw new ServiceOrderException(
+                    "Chỉ Admin hoặc Quản lý được phép thêm dịch vụ vào danh mục.");
         }
     }
 

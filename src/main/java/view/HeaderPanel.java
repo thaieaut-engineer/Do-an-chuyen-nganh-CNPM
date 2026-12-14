@@ -44,8 +44,8 @@ final class HeaderPanel extends JPanel {
         setBackground(Color.WHITE);
         setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, MainFrame.BORDER),
-                new EmptyBorder(10, 22, 8, 22)));
-        setPreferredSize(new Dimension(0, 72));
+                new EmptyBorder(8, 22, 7, 22)));
+        setPreferredSize(new Dimension(0, 64));
 
         JButton sidebarToggle = iconButton("menu", "Thu gọn / mở rộng thanh điều hướng", 18);
         sidebarToggle.addActionListener(event -> onToggleSidebar.run());
