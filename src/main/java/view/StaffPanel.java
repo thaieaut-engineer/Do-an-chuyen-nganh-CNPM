@@ -48,6 +48,7 @@ final class StaffPanel extends JPanel {
     private final JPanel detail = new JPanel(new BorderLayout());
     private final JButton edit = new JButton("Chỉnh sửa");
     private Staff hovered;
+    private final java.util.Map<String, String> specialtyNames = new java.util.HashMap<>();
 
     StaffPanel(AuthenticatedSession session, StaffBUS bus, boolean doctors) {
         this.session = session;
@@ -234,7 +235,7 @@ final class StaffPanel extends JPanel {
             body.add(Box.createVerticalStrut(10));
             body.add(infoSection("Thông tin chuyên môn", new String[]{
                 "Học vị", safe(staff.degree()), "Chuyên môn", safe(staff.specialty()),
-                "Chuyên khoa", safe(staff.specialtyId()), "Chứng chỉ", safe(staff.license())}));
+                "Chuyên khoa", safe(staff.specialtyName()), "Chứng chỉ", safe(staff.license())}));
         }
         JScrollPane scroll = new JScrollPane(body);
         scroll.setBorder(null);
@@ -287,13 +288,24 @@ final class StaffPanel extends JPanel {
 
     private void load() {
         new SwingWorker<java.util.List<Staff>, Void>() {
-            @Override protected java.util.List<Staff> doInBackground() { return bus.find(session, search.getText(), doctors); }
+            @Override protected java.util.List<Staff> doInBackground() {
+                java.util.List<Staff> result = bus.find(session, search.getText(), doctors);
+                specialtyNames.clear();
+                for (model.staff.StaffModels.Option option : bus.specialties(session)) {
+                    specialtyNames.put(option.id(), option.name());
+                }
+                return result;
+            }
             @Override protected void done() {
                 try {
                     model.setRowCount(0);
                     for (Staff staff : get()) {
                         model.addRow(new Object[]{staff.id(), staff.name(), staff.departmentName(),
                             staff.titleName(), doctors ? staff.specialty() : "—", statusText(staff.status()), staff});
+                    }
+                    for (int row = 0; row < model.getRowCount(); row++) {
+                        Staff staff = (Staff) model.getValueAt(row, 6);
+                        model.setValueAt(doctors ? specialtyNames.getOrDefault(staff.specialtyId(), staff.specialtyName()) : "—", row, 4);
                     }
                     hovered = null;
                     showEmptyDetail();
