@@ -150,9 +150,20 @@ public final class WarehouseModels {
             BigDecimal lineTotal) {
     }
 
-    public record ReceiptDetail(Receipt receipt, List<ReceiptLine> medicineLines) {
+    public record ChemicalReceiptLine(
+            String chemicalId,
+            String chemicalName,
+            String batchNumber,
+            BigDecimal quantity,
+            BigDecimal unitCost,
+            BigDecimal lineTotal) {
+    }
+
+    public record ReceiptDetail(Receipt receipt, List<ReceiptLine> medicineLines,
+            List<ChemicalReceiptLine> chemicalLines) {
         public ReceiptDetail {
             medicineLines = List.copyOf(medicineLines);
+            chemicalLines = List.copyOf(chemicalLines);
         }
     }
 

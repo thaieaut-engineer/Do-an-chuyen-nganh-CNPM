@@ -7,13 +7,14 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
+import java.awt.GridLayout;
+import java.awt.Toolkit;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
@@ -31,9 +32,7 @@ import model.warehouse.WarehouseModels.MedicineDraft;
 import view.component.UIStyle;
 
 final class MedicineDialog extends JDialog {
-    private static final Logger LOGGER =
-            Logger.getLogger(MedicineDialog.class.getName());
-
+    private static final Logger LOGGER = Logger.getLogger(MedicineDialog.class.getName());
     private final AuthenticatedSession session;
     private final WarehouseBUS warehouseBUS;
     private final Medicine existing;
@@ -47,115 +46,175 @@ final class MedicineDialog extends JDialog {
     private final JTextField routeField = new JTextField();
     private final JTextField manufacturerField = new JTextField();
     private final JTextField countryField = new JTextField();
-    private final JTextArea descriptionField = new JTextArea(5, 32);
+    private final JTextArea descriptionField = new JTextArea();
     private final JComboBox<Choice> statusCombo = new JComboBox<>();
-    private final JButton saveButton = new JButton("Lưu thuốc");
+    private final JButton saveButton = new JButton();
     private final JLabel message = new JLabel(" ");
 
-    MedicineDialog(
-            java.awt.Window owner,
-            AuthenticatedSession session,
-            WarehouseBUS warehouseBUS,
-            Medicine existing,
-            Runnable onSaved) {
-        super(owner, existing == null ? "Thêm thuốc" : "Cập nhật thuốc",
-                ModalityType.APPLICATION_MODAL);
+    MedicineDialog(java.awt.Window owner, AuthenticatedSession session,
+            WarehouseBUS warehouseBUS, Medicine existing, Runnable onSaved) {
+        super(owner, existing == null ? "Thêm thuốc" : "Chỉnh sửa thuốc", ModalityType.APPLICATION_MODAL);
         this.session = session;
         this.warehouseBUS = warehouseBUS;
         this.existing = existing;
         this.onSaved = onSaved;
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        saveButton.setText(existing == null ? "Thêm thuốc" : "Lưu thay đổi");
         statusCombo.addItem(new Choice("DangSuDung", "Đang sử dụng"));
         statusCombo.addItem(new Choice("NgungSuDung", "Ngừng sử dụng"));
-        if (existing != null) {
-            populate(existing);
-        }
+        if (existing != null) populate(existing);
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setContentPane(createContent());
-        setMinimumSize(new Dimension(560, 500));
-        setSize(650, 650);
-        setLocationRelativeTo(null);
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        setMinimumSize(new Dimension(620, 560));
+        setSize(Math.min(820, Math.max(620, screen.width - 80)),
+                Math.min(720, Math.max(560, screen.height - 80)));
+        setLocationRelativeTo(owner);
+        getRootPane().setDefaultButton(saveButton);
     }
 
     private JPanel createContent() {
-        JPanel root = new JPanel(new BorderLayout(0, 12));
-        root.setBackground(new Color(0xF6F8FA));
-        root.setBorder(new EmptyBorder(16, 20, 14, 20));
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBackground(Color.WHITE);
-        form.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(12, 14, 12, 14)));
-        addField(form, 0, "Mã thuốc *", idField);
-        addField(form, 1, "Tên thuốc *", nameField);
-        addField(form, 2, "Hoạt chất", ingredientField);
-        addField(form, 3, "Hàm lượng", strengthField);
-        addField(form, 4, "Dạng bào chế", formField);
-        addField(form, 5, "Đơn vị tính", unitField);
-        addField(form, 6, "Đường dùng mặc định", routeField);
-        addField(form, 7, "Hãng sản xuất", manufacturerField);
-        addField(form, 8, "Nước sản xuất", countryField);
-        addField(form, 9, "Trạng thái", statusCombo);
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(UIStyle.PAGE);
+        root.add(header(), BorderLayout.NORTH);
+        JPanel form = new JPanel();
+        form.setOpaque(false);
+        form.setBorder(new EmptyBorder(16, 18, 14, 18));
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        form.add(card("01. THÔNG TIN THUỐC", medicineFields()));
+        form.add(Box.createVerticalStrut(10));
+        form.add(card("02. THÔNG TIN NHÀ SẢN XUẤT", manufacturerFields()));
+        form.add(Box.createVerticalStrut(10));
+        form.add(card("03. MÔ TẢ THUỐC", descriptionField()));
+        JScrollPane body = new JScrollPane(form, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        body.setBorder(null);
+        body.getViewport().setBackground(UIStyle.PAGE);
+        body.getVerticalScrollBar().setPreferredSize(new Dimension(7, 0));
+        root.add(body, BorderLayout.CENTER);
+        root.add(footer(), BorderLayout.SOUTH);
+        return root;
+    }
+
+    private JPanel header() {
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(UIStyle.NAVY);
+        header.setBorder(new EmptyBorder(12, 18, 10, 18));
+        JPanel labels = new JPanel();
+        labels.setOpaque(false);
+        labels.setLayout(new BoxLayout(labels, BoxLayout.Y_AXIS));
+        JLabel title = new JLabel(existing == null ? "Thêm thuốc" : "Chỉnh sửa thuốc");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        title.setForeground(Color.WHITE);
+        JLabel subtitle = new JLabel(existing == null
+                ? "Thêm thuốc mới vào danh mục và quản lý tồn kho"
+                : "Cập nhật thông tin thuốc trong danh mục");
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        subtitle.setForeground(new Color(205, 218, 232));
+        labels.add(title);
+        labels.add(Box.createVerticalStrut(4));
+        labels.add(subtitle);
+        header.add(labels, BorderLayout.CENTER);
+        return header;
+    }
+
+    private JPanel medicineFields() {
+        JPanel fields = new JPanel(new GridLayout(0, 2, 12, 10));
+        fields.setOpaque(false);
+        fields.add(field("Mã thuốc *", idField, "Ví dụ: THUOC-PAR-500"));
+        fields.add(field("Tên thuốc *", nameField, "Nhập tên thuốc..."));
+        fields.add(field("Hoạt chất", ingredientField, "Ví dụ: Paracetamol"));
+        fields.add(field("Hàm lượng", strengthField, "Ví dụ: 500 mg"));
+        fields.add(field("Dạng bào chế", formField, "Ví dụ: Viên nén"));
+        fields.add(field("Đơn vị tính", unitField, "Ví dụ: Viên, chai, hộp"));
+        fields.add(field("Đường dùng mặc định", routeField, "Ví dụ: Uống"));
+        fields.add(field("Trạng thái", statusCombo, null));
+        idField.setEditable(existing == null);
+        return fields;
+    }
+
+    private JPanel manufacturerFields() {
+        JPanel fields = new JPanel(new GridLayout(1, 2, 12, 10));
+        fields.setOpaque(false);
+        fields.add(field("Hãng sản xuất", manufacturerField, "Nhập tên hãng sản xuất..."));
+        fields.add(field("Nước sản xuất", countryField, "Nhập quốc gia sản xuất..."));
+        return fields;
+    }
+
+    private JPanel descriptionField() {
+        JPanel content = new JPanel(new BorderLayout(0, 5));
+        content.setOpaque(false);
         descriptionField.setLineWrap(true);
         descriptionField.setWrapStyleWord(true);
         descriptionField.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        descriptionField.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(MainFrame.BORDER),
-                new EmptyBorder(5, 7, 5, 7)));
-        for (JTextField field : new JTextField[]{idField, nameField, ingredientField,
-                strengthField, formField, unitField, routeField, manufacturerField, countryField}) {
-            UIStyle.field(field);
-        }
-        UIStyle.comboBox(statusCombo);
+        descriptionField.putClientProperty("JTextArea.placeholderText", "Nhập mô tả thuốc (không bắt buộc)...");
         UIStyle.textArea(descriptionField);
-        addField(form, 10, "Mô tả", descriptionField);
-        idField.setEnabled(existing == null);
-        JScrollPane formScroll = new JScrollPane(form);
-        formScroll.setBorder(BorderFactory.createEmptyBorder());
-        formScroll.setOpaque(false);
-        formScroll.getViewport().setOpaque(false);
-        formScroll.getVerticalScrollBar().setUnitIncrement(14);
-        root.add(formScroll, BorderLayout.CENTER);
+        JScrollPane scroll = new JScrollPane(descriptionField);
+        scroll.setBorder(BorderFactory.createLineBorder(UIStyle.BORDER));
+        scroll.setMinimumSize(new Dimension(0, 80));
+        scroll.setPreferredSize(new Dimension(0, 100));
+        scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
+        scroll.getVerticalScrollBar().setPreferredSize(new Dimension(7, 0));
+        JLabel label = new JLabel("Mô tả");
+        label.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        label.setForeground(UIStyle.TEXT);
+        content.add(label, BorderLayout.NORTH);
+        content.add(scroll, BorderLayout.CENTER);
+        return content;
+    }
 
+    private JPanel card(String title, java.awt.Component content) {
+        JPanel card = new JPanel(new BorderLayout(0, 8));
+        card.setAlignmentX(LEFT_ALIGNMENT);
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(UIStyle.BORDER),
+                new EmptyBorder(12, 14, 12, 14)));
+        JLabel heading = new JLabel(title);
+        heading.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        heading.setForeground(UIStyle.PRIMARY_DARK);
+        card.add(heading, BorderLayout.NORTH);
+        card.add(content, BorderLayout.CENTER);
+        return card;
+    }
+
+    private JPanel field(String title, java.awt.Component component, String placeholder) {
+        JPanel panel = new JPanel(new BorderLayout(0, 4));
+        panel.setOpaque(false);
+        JLabel label = new JLabel(title);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        label.setForeground(UIStyle.TEXT);
+        panel.add(label, BorderLayout.NORTH);
+        if (component instanceof JTextField textField) {
+            UIStyle.field(textField);
+            UIStyle.compactComponent(textField, UIStyle.CONTROL_HEIGHT);
+            if (placeholder != null) textField.putClientProperty("JTextField.placeholderText", placeholder);
+        } else if (component instanceof JComboBox<?> comboBox) {
+            UIStyle.comboBox(comboBox);
+            UIStyle.compactComponent(comboBox, UIStyle.CONTROL_HEIGHT);
+        }
+        panel.add(component, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private JPanel footer() {
         JPanel footer = new JPanel(new BorderLayout(8, 0));
-        footer.setOpaque(false);
-        message.setForeground(MainFrame.MUTED);
+        footer.setBackground(Color.WHITE);
+        footer.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, UIStyle.BORDER),
+                new EmptyBorder(9, 18, 10, 18)));
+        message.setForeground(UIStyle.MUTED);
         footer.add(message, BorderLayout.CENTER);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
         JButton cancel = new JButton("Hủy");
         UIStyle.secondaryButton(cancel);
-        cancel.addActionListener(event -> dispose());
+        UIStyle.compactButton(cancel);
         UIStyle.primaryButton(saveButton);
+        UIStyle.compactButton(saveButton);
+        cancel.addActionListener(event -> dispose());
         saveButton.addActionListener(event -> save());
         actions.add(cancel);
         actions.add(saveButton);
         footer.add(actions, BorderLayout.EAST);
-        root.add(footer, BorderLayout.SOUTH);
-        getRootPane().setDefaultButton(saveButton);
-        return root;
-    }
-
-    private void addField(JPanel panel, int row, String label, java.awt.Component field) {
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridy = row;
-        c.insets = new Insets(5, 3, 5, 8);
-        c.anchor = GridBagConstraints.LINE_START;
-        c.gridx = 0;
-        c.weightx = 0;
-        panel.add(new JLabel(label), c);
-        c.gridx = 1;
-        c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        if (field instanceof JTextArea area) {
-            javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(area);
-            scroll.setPreferredSize(new Dimension(0, 112));
-            scroll.setMinimumSize(new Dimension(0, 112));
-            scroll.setVerticalScrollBarPolicy(javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-            panel.add(scroll, c);
-        } else {
-            field.setPreferredSize(new Dimension(0, 34));
-            panel.add(field, c);
-        }
+        return footer;
     }
 
     private void populate(Medicine medicine) {
@@ -179,23 +238,19 @@ final class MedicineDialog extends JDialog {
 
     private void save() {
         Choice status = (Choice) statusCombo.getSelectedItem();
-        MedicineDraft draft = new MedicineDraft(
-                idField.getText().trim(), nameField.getText().trim(),
-                ingredientField.getText().trim(), strengthField.getText().trim(),
-                formField.getText().trim(), unitField.getText().trim(),
-                routeField.getText().trim(), manufacturerField.getText().trim(),
-                countryField.getText().trim(), descriptionField.getText().trim(),
-                status == null ? "" : status.code());
-        setSaving(true);
+        MedicineDraft draft = new MedicineDraft(idField.getText().trim(), nameField.getText().trim(),
+                ingredientField.getText().trim(), strengthField.getText().trim(), formField.getText().trim(),
+                unitField.getText().trim(), routeField.getText().trim(), manufacturerField.getText().trim(),
+                countryField.getText().trim(), descriptionField.getText().trim(), status == null ? "" : status.code());
+        saveButton.setEnabled(false);
+        message.setForeground(UIStyle.MUTED);
+        message.setText("Đang lưu thuốc...");
         new SwingWorker<Void, Void>() {
-            @Override
-            protected Void doInBackground() throws WarehouseException {
+            @Override protected Void doInBackground() throws WarehouseException {
                 warehouseBUS.saveMedicine(session, draft, existing == null);
                 return null;
             }
-
-            @Override
-            protected void done() {
+            @Override protected void done() {
                 try {
                     get();
                     onSaved.run();
@@ -206,31 +261,21 @@ final class MedicineDialog extends JDialog {
                 } catch (ExecutionException exception) {
                     showError(exception.getCause());
                 } finally {
-                    setSaving(false);
+                    saveButton.setEnabled(true);
                 }
             }
         }.execute();
     }
 
-    private void setSaving(boolean saving) {
-        saveButton.setEnabled(!saving);
-        message.setText(saving ? "Đang lưu thuốc..." : " ");
-    }
-
     private void showError(Throwable error) {
         LOGGER.log(Level.SEVERE, "Không thể lưu thuốc.", error);
-        String text = error == null || error.getMessage() == null
-                ? "Lỗi không xác định." : error.getMessage();
-        message.setText(text);
+        String text = error == null || error.getMessage() == null ? "Lỗi không xác định." : error.getMessage();
         message.setForeground(new Color(0xB42318));
-        JOptionPane.showMessageDialog(this, text, "Không thể lưu thuốc",
-                JOptionPane.ERROR_MESSAGE);
+        message.setText(text);
+        JOptionPane.showMessageDialog(this, text, "Không thể lưu thuốc", JOptionPane.ERROR_MESSAGE);
     }
 
     private record Choice(String code, String label) {
-        @Override
-        public String toString() {
-            return label;
-        }
+        @Override public String toString() { return label; }
     }
 }

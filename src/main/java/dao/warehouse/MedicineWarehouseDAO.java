@@ -26,6 +26,7 @@ import model.warehouse.WarehouseModels.BatchAllocationPreview;
 import model.warehouse.WarehouseModels.BatchDetail;
 import model.warehouse.WarehouseModels.BatchFilter;
 import model.warehouse.WarehouseModels.CreatedReceipt;
+import model.warehouse.WarehouseModels.ChemicalReceiptLine;
 import model.warehouse.WarehouseModels.ExportCandidate;
 import model.warehouse.WarehouseModels.ExportFilter;
 import model.warehouse.WarehouseModels.ExportLinePreview;
@@ -458,11 +459,49 @@ public final class MedicineWarehouseDAO {
                             result.getBigDecimal("ThanhTien")));
                 }
             }
-            return new ReceiptDetail(receipt, lines);
+            List<ChemicalReceiptLine> chemicalLines = findChemicalReceiptLines(
+                    connection, receiptId, inbound);
+            return new ReceiptDetail(receipt, lines, chemicalLines);
         } catch (SQLException exception) {
             throw databaseError(inbound ? "findImportReceiptDetail"
                     : "findExportReceiptDetail", exception);
         }
+    }
+
+    private List<ChemicalReceiptLine> findChemicalReceiptLines(Connection connection,
+            long receiptId, boolean inbound) throws SQLException {
+        String sql = inbound ? """
+                SELECT h.MaHoaChat, h.TenHoaChat, l.SoLo, c.SoLuong, c.DonGia,
+                       c.SoLuong * c.DonGia AS ThanhTien
+                FROM dbo.ChiTietNhapHoaChat c
+                JOIN dbo.LoHoaChat l ON l.MaLoHoaChat = c.MaLoHoaChat
+                JOIN dbo.HoaChat h ON h.MaHoaChat = l.MaHoaChat
+                WHERE c.MaPhieuNhap = ?
+                """ : """
+                SELECT h.MaHoaChat, h.TenHoaChat, l.SoLo, c.SoLuong,
+                       CAST(0 AS decimal(18,2)) AS DonGia,
+                       CAST(0 AS decimal(18,2)) AS ThanhTien
+                FROM dbo.ChiTietXuatHoaChat c
+                JOIN dbo.LoHoaChat l ON l.MaLoHoaChat = c.MaLoHoaChat
+                JOIN dbo.HoaChat h ON h.MaHoaChat = l.MaHoaChat
+                WHERE c.MaPhieuXuat = ?
+                """;
+        List<ChemicalReceiptLine> lines = new ArrayList<>();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, receiptId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    lines.add(new ChemicalReceiptLine(
+                            result.getString("MaHoaChat"),
+                            result.getString("TenHoaChat"),
+                            result.getString("SoLo"),
+                            result.getBigDecimal("SoLuong"),
+                            result.getBigDecimal("DonGia"),
+                            result.getBigDecimal("ThanhTien")));
+                }
+            }
+        }
+        return lines;
     }
 
     public Page<StockMovement> findMovements(MovementFilter filter) {
